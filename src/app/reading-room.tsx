@@ -13,6 +13,16 @@ const coverColors = [
   "#715775", "#635a89", "#474e76", "#47667f", "#537988", "#467477", "#53756b",
   "#476552", "#647143", "#78804c", "#706b57", "#796357", "#615265", "#4a5158",
 ] as const;
+
+function bookTextColor(background: string) {
+  const [red, green, blue] = [1, 3, 5].map((offset) => {
+    const channel = Number.parseInt(background.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  // Choose the higher-contrast foreground for this palette color.
+  return luminance > 0.179 ? "#000" : "#fff";
+}
 type Status = keyof typeof statuses;
 type BookFields = {
   title: string;
@@ -258,29 +268,28 @@ function BookCard({ book, open, chooseTag }: { book: Book; open: () => void; cho
   const percent = Math.round(100 * book.current_page / book.total_pages);
   // The last 8 hex digits of a book's random UUID give it a stable color.
   const coverIndex = Number.parseInt(book.id.slice(-8), 16) % coverColors.length;
+  const background = coverColors[coverIndex];
+  const colors = { "--book-color": background, "--book-ink": bookTextColor(background) } as CSSProperties;
   return (
-    <article className="book-card" style={{ "--cover-color": coverColors[coverIndex] } as CSSProperties}>
-      <div className="book-cover" aria-hidden="true" />
-      <div className="book-card-content">
-        <div className="book-details">
-          <p className="status" data-status={book.status}>{statuses[book.status]}</p>
-          <h2><button className="book-title" onClick={open}>{book.title}</button></h2>
-          {(book.author || book.language) && (
-            <p className="author">{[book.author, book.language].filter(Boolean).join(" · ")}</p>
-          )}
-        </div>
-        <div className="book-progress">
-          <progress value={book.current_page} max={book.total_pages} aria-label={`Reading progress for ${book.title}`} />
-          <div><span>{book.current_page} / {book.total_pages} pages</span><span>{percent}%</span></div>
-        </div>
-        {book.rating !== null && <p className="rating" aria-label={`Rated ${book.rating} out of 5 stars`}>{"★".repeat(book.rating)}{"☆".repeat(5 - book.rating)}</p>}
-        {book.tags.length > 0 && (
-          <div className="tags">
-            {book.tags.map((tag) => <button type="button" key={tag} onClick={() => chooseTag(tag)}>{tag}</button>)}
-          </div>
+    <article className="book-card" style={colors}>
+      <div className="book-details">
+        <p className="status" data-status={book.status}>{statuses[book.status]}</p>
+        <h2><button className="book-title" onClick={open}>{book.title}</button></h2>
+        {(book.author || book.language) && (
+          <p className="author">{[book.author, book.language].filter(Boolean).join(" · ")}</p>
         )}
-        <button className="quiet book-edit" onClick={open}>Edit book and notes</button>
       </div>
+      <div className="book-progress">
+        <progress value={book.current_page} max={book.total_pages} aria-label={`Reading progress for ${book.title}`} />
+        <div><span>{book.current_page} / {book.total_pages} pages</span><span>{percent}%</span></div>
+      </div>
+      {book.rating !== null && <p className="rating" aria-label={`Rated ${book.rating} out of 5 stars`}>{"★".repeat(book.rating)}{"☆".repeat(5 - book.rating)}</p>}
+      {book.tags.length > 0 && (
+        <div className="tags">
+          {book.tags.map((tag) => <button type="button" key={tag} onClick={() => chooseTag(tag)}>{tag}</button>)}
+        </div>
+      )}
+      <button className="quiet book-edit" onClick={open}>Edit book and notes</button>
     </article>
   );
 }

@@ -89,20 +89,18 @@ button.primary { background: var(--accent); color: var(--on-accent); border-colo
   border-radius: .65rem;
 }
 .book-card {
+  --muted: var(--book-ink);
+  --accent: var(--book-ink);
+  --progress: var(--book-ink);
   display: flex;
   flex-direction: column;
+  gap: .55rem;
   min-width: 0;
-  padding: 0;
-  overflow: hidden;
-  background-color: color-mix(in srgb, var(--cover-color) 13%, var(--card));
+  color: var(--book-ink);
+  background-color: var(--book-color);
+  border-color: color-mix(in srgb, var(--book-ink) 32%, transparent);
 }
-.book-card-content { display: flex; flex-direction: column; flex: 1; gap: .55rem; padding: 1.25rem; }
 .book-details { min-width: 0; display: grid; gap: .25rem; }
-.book-cover {
-  min-height: 6rem;
-  background-color: var(--cover-color);
-  background-image: linear-gradient(90deg, #0003 0 .85rem, #fff3 .85rem .93rem, transparent .93rem);
-}
 .book-card h2 { font-size: 1.4rem; line-height: 1.2; }
 .book-title { min-height: 0; padding: 0; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
 .book-title:hover { text-decoration: underline; }
@@ -113,9 +111,20 @@ button.primary { background: var(--accent); color: var(--on-accent); border-colo
 .book-progress { margin-top: .2rem; font-size: 1rem; }
 .book-progress > div { display: flex; justify-content: space-between; gap: .65rem; }
 progress { width: 100%; height: .65rem; accent-color: var(--progress); }
+.book-card progress {
+  appearance: none;
+  background: transparent;
+  border: 1px solid var(--book-ink);
+  border-radius: 1rem;
+  overflow: hidden;
+}
+.book-card progress::-webkit-progress-bar { background: transparent; }
+.book-card progress::-webkit-progress-value { background: var(--book-ink); }
+.book-card progress::-moz-progress-bar { background: var(--book-ink); }
 .rating { color: var(--accent); letter-spacing: .12em; }
 .tags { display: flex; flex-wrap: wrap; gap: .35rem; }
 .tags button { display: block; max-width: 100%; min-height: 2.375rem; padding: .2rem .5rem; overflow-wrap: anywhere; font-size: 1rem; font-weight: 500; }
+.book-card .tags button { background: transparent; border-color: currentColor; }
 .book-edit { align-self: flex-start; margin: auto 0 0 -.7rem; }
 .welcome-card { max-width: 29rem; margin: min(13vh, 6rem) auto 1rem; width: calc(100% - 2rem); }
 .welcome-card h1 { margin: .6rem 0 1rem; font-size: clamp(1.75rem, 5vw, 2.25rem); }

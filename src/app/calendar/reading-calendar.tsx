@@ -73,6 +73,7 @@ export default function ReadingCalendar() {
             .select("book_id,reading_date,current_page,total_pages,book:books!reading_history_book_owner_fkey!inner(title)")
             .gte("reading_date", firstDay)
             .lt("reading_date", firstDayNextMonth)
+            .gt("current_page", 0)
             .order("reading_date")
             .order("updated_at", { ascending: false })
             .order("book_id")
@@ -152,7 +153,7 @@ export default function ReadingCalendar() {
                     <button
                       className="calendar-day-select"
                       type="button"
-                      aria-label={`${dayFormat.format(day)}, ${items.length} books logged`}
+                      aria-label={`${dayFormat.format(day)}, ${items.length} ${items.length === 1 ? "book" : "books"} logged`}
                       aria-pressed={key === selectedDay}
                       aria-current={key === today ? "date" : undefined}
                       data-has-progress={items.length > 0}

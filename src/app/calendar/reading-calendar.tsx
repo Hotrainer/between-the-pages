@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useReadingClient } from "../reading-room";
+import { useReadingClient } from "../reading-room/reading-client";
 
 type Progress = {
   book_id: string;

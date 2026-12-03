@@ -1,0 +1,16 @@
+export const statuses = { want: "Want to read", reading: "Reading", finished: "Finished" } as const;
+
+export type Status = keyof typeof statuses;
+export type BookFields = {
+  title: string;
+  author: string;
+  language: string;
+  total_pages: number;
+  current_page: number;
+  status: Status;
+  rating: number | null;
+  tags: string[];
+};
+export type Book = BookFields & { id: string };
+export type Note = { id: string; body: string; created_at: string };
+export const bookColumns = "id,title,author,language,total_pages,current_page,status,rating,tags";

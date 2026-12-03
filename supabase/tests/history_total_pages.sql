@@ -14,7 +14,7 @@ do $$ declare actual bigint; begin
   if not exists (select from public.reading_history
     where book_id = '60000000-0000-0000-0000-000000000001'
       and reading_date = (statement_timestamp() at time zone 'Europe/Kyiv')::date
-      and total_pages = 320 and current_page = 150 and start_page = 0) then
+      and total_pages = 320 and current_page = 150 and start_page = 150) then
     raise exception 'Length-only edit did not refresh today while preserving page positions';
   end if;
   if not exists (select from public.reading_history
@@ -37,7 +37,7 @@ do $$ begin
   if not exists (select from public.reading_history
     where book_id = '60000000-0000-0000-0000-000000000001'
       and reading_date = (statement_timestamp() at time zone 'Europe/Kyiv')::date
-      and current_page = 140 and total_pages = 145 and start_page = 0) then
+      and current_page = 140 and total_pages = 145 and start_page = 150) then
     raise exception 'Combined edit did not save the new page and total';
   end if;
 end $$;

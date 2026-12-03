@@ -48,9 +48,9 @@ select '10000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-00000000
 from (values (-1, 0), (0, 30)) as fixture(offset_days, page);
 select pg_temp.assert_pages(30, 'Yesterday zero, today thirty');
 
--- Missing zero history must also count the first recorded thirty pages.
+-- Without earlier history, the saved starting page is the baseline.
 delete from public.reading_history where current_page = 0;
-select pg_temp.assert_pages(30, 'First recorded thirty pages');
+select pg_temp.assert_pages(0, 'First recorded page is a baseline');
 
 -- The previous record can be outside every reporting period.
 delete from public.reading_history;
@@ -95,6 +95,8 @@ select pg_temp.assert_pages(30, 'Repeated saves on the same day');
 insert into public.books (user_id, title, total_pages, current_page, status, language) values
   ('10000000-0000-0000-0000-000000000001', 'Another book', 500, 20, 'reading', 'Ukrainian'),
   ('10000000-0000-0000-0000-000000000002', 'Other user', 500, 200, 'reading', 'English');
+select pg_temp.assert_pages(30, 'Shelf imports do not count as reading');
+update public.books set current_page = 40 where title = 'Another book';
 select pg_temp.assert_pages(50, 'Separate books and user isolation');
 
 -- Execute RPCs as the browser's role, exercising grants and RLS.

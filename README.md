@@ -41,9 +41,9 @@ Open [http://localhost:3000](http://localhost:3000). This version starts with an
 
 ## Calendar
 
-The Calendar groups progress by day in the Europe/Kyiv time zone. Each book appears once per day with its title and the completion percentage at the last save that day. Adding a book with a starting page records that page without counting earlier pages as read today. Changes saved before the calendar migration have no dated history. Deleting a book also removes its notes and calendar entries.
+The Calendar groups progress by day in the Europe/Kyiv time zone. Each book appears once per day with its title and the completion percentage at the last save that day. Adding a book records its page count, including zero. The first recorded page count is measured from zero. Changes saved before the calendar migration have no dated history. Deleting a book also removes its notes and calendar entries.
 
-Pages read totals count positive net page changes per book and day. The periods are today, the current week starting Monday, the current calendar month, and the current year starting January 1.
+Pages read totals count positive page differences from each book’s previous recorded day (or zero for its first record). For example, page 0 yesterday and page 30 today counts as 30 pages today. Days without changes carry forward the last recorded page count. This calculation also applies to the language chart and existing history. The periods are today, the current week starting Monday, the current calendar month, and the current year starting January 1.
 
 The language chart shows each language's page count and share for the selected period. It uses the language currently saved on each book and groups books with a blank language under Unspecified.
 

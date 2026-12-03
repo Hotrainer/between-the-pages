@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import type { CSSProperties, FormEvent, ReactNode } from "react";
+import { downloadLibraryExport, exportLibrary } from "./export-library";
 
 const statuses = { want: "Want to read", reading: "Reading", finished: "Finished" } as const;
 const coverColors = [
@@ -76,6 +77,23 @@ function RoomHeader() {
   const pathname = usePathname();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
+  const [exportStatus, setExportStatus] = useState("");
+
+  async function downloadExport() {
+    setExporting(true);
+    setError("");
+    setExportStatus("");
+    try {
+      const data = await exportLibrary(client);
+      downloadLibraryExport(data);
+      setExportStatus("Export downloaded.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "Could not export your library. Try again.");
+    } finally {
+      setExporting(false);
+    }
+  }
 
   async function signOut() {
     setBusy(true);
@@ -98,8 +116,14 @@ function RoomHeader() {
           <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>My shelf</Link>
           <Link href="/calendar" aria-current={pathname === "/calendar" ? "page" : undefined}>Calendar</Link>
         </nav>
-        <button className="quiet" onClick={() => void signOut()} disabled={busy}>Sign out</button>
+        <div className="header-actions">
+          <button onClick={() => void downloadExport()} disabled={busy || exporting}>
+            {exporting ? "Exporting…" : "Export"}
+          </button>
+          <button className="quiet" onClick={() => void signOut()} disabled={busy || exporting}>Sign out</button>
+        </div>
       </header>
+      <span className="visually-hidden" role="status">{exportStatus}</span>
       {error && <p className="shelf error" role="alert">{error}</p>}
     </>
   );

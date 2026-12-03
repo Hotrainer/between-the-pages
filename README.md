@@ -47,6 +47,8 @@ Pages read totals count positive page differences from each book’s previous re
 
 To fix a mistaken page count, open the Calendar, find the original day, and choose **Correct entry**. This replaces that day’s saved page and recalculates page and language totals. Correcting the latest entry also updates the shelf’s current page and reading status without logging new progress today. Ordinary shelf saves record new progress, including rereading; they do not repair earlier entries. Existing mistaken entries must be corrected explicitly.
 
+Editing a book’s total pages refreshes today’s existing calendar entry without logging reading activity. Earlier days keep their saved totals. If there is no entry today, changing the total does not create one.
+
 The language chart shows each language's page count and share for the selected period. It uses the language currently saved on each book and groups books with a blank language under Unspecified.
 
 Vercel Hobby is for personal, non-commercial use. Supabase Free may pause the database after a week of inactivity. Restore it from the dashboard if this happens.

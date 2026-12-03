@@ -1,6 +1,7 @@
 "use client";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
 import { bookColumns, statuses } from "./book";
@@ -92,6 +93,7 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
           </select></label>
         </div>
         {status === "reading" && <label>Current page<input name="page" type="number" min="0" max="1000000" defaultValue={book?.status === "reading" ? book.current_page : 0} required /></label>}
+        {book && <p>Saving a new page records progress for today. To fix an earlier mistake, <Link href="/calendar">open the calendar</Link> and choose “Correct entry” on the original date.</p>}
         <label>Rating<select name="rating" defaultValue={book?.rating ?? ""}>
           <option value="">Unrated</option>
           {[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}

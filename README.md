@@ -45,6 +45,8 @@ The Calendar groups progress by day in the Europe/Kyiv time zone. Each book appe
 
 Pages read totals count positive page differences from each book’s previous recorded day (or zero for its first record). For example, page 0 yesterday and page 30 today counts as 30 pages today. Days without changes carry forward the last recorded page count. This calculation also applies to the language chart and existing history. The periods are today, the current week starting Monday, the current calendar month, and the current year starting January 1.
 
+To fix a mistaken page count, open the Calendar, find the original day, and choose **Correct entry**. This replaces that day’s saved page and recalculates page and language totals. Correcting the latest entry also updates the shelf’s current page and reading status without logging new progress today. Ordinary shelf saves record new progress, including rereading; they do not repair earlier entries. Existing mistaken entries must be corrected explicitly.
+
 The language chart shows each language's page count and share for the selected period. It uses the language currently saved on each book and groups books with a blank language under Unspecified.
 
 Vercel Hobby is for personal, non-commercial use. Supabase Free may pause the database after a week of inactivity. Restore it from the dashboard if this happens.

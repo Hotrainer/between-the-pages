@@ -6,6 +6,7 @@ import { useReadingClient } from "../reading-room/reading-client";
 import { dayFormat, monthFormat } from "./calendar-format";
 import { PageStatistics } from "./page-statistics";
 import { ProgressList } from "./progress-list";
+import { ProgressCorrection } from "./progress-correction";
 import type { Progress } from "./progress-list";
 
 type CalendarResult = {
@@ -55,6 +56,7 @@ export default function ReadingCalendar() {
   const [selected, setSelected] = useState<string | null>(null);
   const [result, setResult] = useState<CalendarResult | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [correcting, setCorrecting] = useState<Progress | null>(null);
   const firstDay = dateKey(month);
   const nextMonth = monthStart(month, 1);
   const firstDayNextMonth = dateKey(nextMonth);
@@ -117,7 +119,7 @@ export default function ReadingCalendar() {
         <h1>Reading calendar</h1>
         <p>Progress is grouped by Kyiv date.</p>
       </div>
-      <PageStatistics today={today} />
+      <PageStatistics key={attempt} today={today} />
       <div className="calendar-toolbar">
         <h2 id="calendar-month" aria-live="polite">{monthFormat.format(month)}</h2>
         <div className="calendar-controls" aria-label="Calendar navigation">
@@ -156,7 +158,7 @@ export default function ReadingCalendar() {
                       data-has-progress={items.length > 0}
                       onClick={() => setSelected(key)}
                     >{day.getUTCDate()}</button>
-                    <ProgressList entries={items} />
+                    <ProgressList entries={items} onCorrect={setCorrecting} />
                   </td>
                 );
               })}
@@ -173,12 +175,17 @@ export default function ReadingCalendar() {
             <section className="calendar-day-detail" aria-label="Selected day">
               <h3>{dayFormat.format(new Date(selectedDay))}</h3>
               {selectedEntries.length > 0
-                ? <ProgressList entries={selectedEntries} />
+                ? <ProgressList entries={selectedEntries} onCorrect={setCorrecting} />
                 : <p>No progress logged on this day.</p>}
             </section>
           )}
         </>
       )}
+      {correcting && <ProgressCorrection entry={correcting} onClose={() => setCorrecting(null)} onSave={() => {
+        setCorrecting(null);
+        setResult(null);
+        setAttempt((value) => value + 1);
+      }} />}
     </main>
   );
 }

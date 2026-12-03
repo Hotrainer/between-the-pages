@@ -8,7 +8,7 @@ export type Progress = {
   book: { title: string };
 };
 
-export function ProgressList({ entries }: { entries: Progress[] }) {
+export function ProgressList({ entries, onCorrect }: { entries: Progress[]; onCorrect: (entry: Progress) => void }) {
   if (entries.length === 0) return null;
   return (
     <ul className="calendar-progress">
@@ -18,6 +18,8 @@ export function ProgressList({ entries }: { entries: Progress[] }) {
           <span className="calendar-book-progress">
             {percentFormat.format(entry.current_page / entry.total_pages)}
           </span>
+          <button type="button" className="quiet" onClick={() => onCorrect(entry)}
+            aria-label={`Correct entry for ${entry.book.title} on ${entry.reading_date}`}>Correct entry</button>
         </li>
       ))}
     </ul>

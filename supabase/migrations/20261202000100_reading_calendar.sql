@@ -21,6 +21,8 @@ create table public.reading_history (
 );
 
 create index reading_history_book_owner on public.reading_history (book_id, user_id);
+-- Match the daily_progress window partition and ordering.
+create index reading_history_user_book_date on public.reading_history (user_id, book_id, reading_date);
 
 alter table public.reading_history enable row level security;
 revoke all on public.reading_history from public, anon, authenticated;

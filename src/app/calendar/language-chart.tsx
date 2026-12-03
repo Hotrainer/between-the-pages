@@ -59,7 +59,7 @@ export function LanguageChart({ today }: { today: string }) {
             return (
               <li key={language === null ? "blank" : `language:${language}`}>
                 <div className="language-bar-label">
-                  <span>{language ?? "Unspecified"}</span>
+                  <span>{language ?? "Unspecified (language not set)"}</span>
                   <span>{pages.toLocaleString()} {pages === 1 ? "page" : "pages"} · {percentFormat.format(share)}</span>
                 </div>
                 <div className="language-bar-track" aria-hidden="true">

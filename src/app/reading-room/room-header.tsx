@@ -54,7 +54,7 @@ export function RoomHeader() {
           <button onClick={() => void downloadExport()} disabled={busy || exporting}>
             {exporting ? "Exporting…" : "Export"}
           </button>
-          <button className="quiet" onClick={() => void signOut()} disabled={busy || exporting}>Sign out everywhere</button>
+          <button className="quiet" onClick={() => void signOut()} disabled={busy || exporting}>Sign out</button>
         </div>
       </header>
       <span className="visually-hidden" role="status">{exportStatus}</span>

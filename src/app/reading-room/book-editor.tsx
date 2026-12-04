@@ -30,6 +30,10 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
     const tags = new Map<string, string>();
     for (const entry of String(data.get("tags")).split(",")) {
       const tag = entry.trim();
+      if ([...tag].length > 50) {
+        setError("Each tag can contain up to 50 characters.");
+        return;
+      }
       if (tag && !tags.has(tag.toLocaleLowerCase())) tags.set(tag.toLocaleLowerCase(), tag);
     }
     if (!title || !Number.isInteger(total) || total < 1 || total > 1000000 ||
@@ -98,7 +102,7 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
           <option value="">Unrated</option>
           {[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}
         </select></label>
-        <label>Tags <small>Separate tags with commas.</small><input name="tags" defaultValue={book?.tags.join(", ")} maxLength={1000} /></label>
+        <label>Tags <small>Separate tags with commas. Use up to 20 tags of 50 characters each.</small><input name="tags" defaultValue={book?.tags.join(", ")} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="editor-actions">
           <button className="primary" disabled={busy || noteBusy}>{busy ? "Working…" : "Save book"}</button>

@@ -33,7 +33,7 @@ export function RoomHeader() {
     setBusy(true);
     setError("");
     try {
-      const { error } = await client.auth.signOut({ scope: "local" });
+      const { error } = await client.auth.signOut({ scope: "global" });
       if (error) throw error;
     } catch {
       setError("Could not sign out. Try again.");
@@ -54,7 +54,7 @@ export function RoomHeader() {
           <button onClick={() => void downloadExport()} disabled={busy || exporting}>
             {exporting ? "Exporting…" : "Export"}
           </button>
-          <button className="quiet" onClick={() => void signOut()} disabled={busy || exporting}>Sign out</button>
+          <button className="quiet" onClick={() => void signOut()} disabled={busy || exporting}>Sign out everywhere</button>
         </div>
       </header>
       <span className="visually-hidden" role="status">{exportStatus}</span>

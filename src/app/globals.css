@@ -159,6 +159,9 @@ dialog::backdrop { background: var(--overlay); }
 .reading-totals div { padding: .75rem; background: var(--card); border: 1px solid var(--line); border-radius: .45rem; }
 .reading-totals dt { color: var(--muted); font-size: 1rem; }
 .reading-totals dd { margin: .2rem 0 0; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.reader-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.reader-records time { display: block; color: var(--muted); font-size: 1rem; }
+.pages-read-heading { margin: 1rem 0 .65rem; }
 .language-chart { margin-top: .75rem; padding: .85rem; background: var(--card); border: 1px solid var(--line); border-radius: .45rem; }
 .language-chart-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
 .language-chart-heading h3 { font-size: 1.2rem; }

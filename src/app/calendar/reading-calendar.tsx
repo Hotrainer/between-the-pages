@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { bookCoverColor } from "../reading-room/book-colors";
 import { useReadingClient } from "../reading-room/reading-client";
 import { dayFormat, monthFormat } from "./calendar-format";
 import { LostPages } from "./lost-pages";
@@ -183,9 +184,17 @@ export default function ReadingCalendar() {
                       aria-label={`${dayFormat.format(day)}, ${items.length} ${items.length === 1 ? "book" : "books"} logged`}
                       aria-pressed={key === selectedDay}
                       aria-current={key === today ? "date" : undefined}
-                      data-has-progress={items.length > 0}
                       onClick={() => setSelectedDay(key)}
-                    >{day.getUTCDate()}</button>
+                    >
+                      {day.getUTCDate()}
+                      {items.length > 0 && (
+                        <span className="calendar-cover-marks" aria-hidden="true">
+                          {items.map(({ book_id }) => (
+                            <span key={book_id} style={{ backgroundColor: bookCoverColor(book_id) }} />
+                          ))}
+                        </span>
+                      )}
+                    </button>
                     {key === selectedDay && addLostPages && <div className="calendar-day-action">{addLostPages}</div>}
                     <ProgressList entries={items} onCorrect={key === selectedDay ? setCorrecting : undefined} />
                   </td>

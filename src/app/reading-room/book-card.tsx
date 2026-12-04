@@ -1,18 +1,13 @@
 "use client";
 
-import type { CSSProperties } from "react";
 import { statuses } from "./book";
 import type { Book } from "./book";
-import { bookTextColor, coverColors } from "./book-colors";
+import { bookCoverStyle } from "./book-colors";
 
 export function BookCard({ book, open, chooseTag }: { book: Book; open: () => void; chooseTag: (tag: string) => void }) {
   const percent = Math.round(100 * book.current_page / book.total_pages);
-  // The last 8 hex digits of a book's random UUID give it a stable color.
-  const coverIndex = Number.parseInt(book.id.slice(-8), 16) % coverColors.length;
-  const background = coverColors[coverIndex];
-  const colors = { "--book-color": background, "--book-ink": bookTextColor(background) } as CSSProperties;
   return (
-    <article className="book-card" style={colors}>
+    <article className="book-card book-cover" style={bookCoverStyle(book.id)}>
       <div className="book-details">
         <p className="status" data-status={book.status}>{statuses[book.status]}</p>
         <h2><button className="book-title" onClick={open}>{book.title}</button></h2>

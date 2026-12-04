@@ -1,3 +1,4 @@
+import { bookCoverStyle } from "../reading-room/book-colors";
 import { percentFormat } from "./calendar-format";
 
 export type Progress = {
@@ -13,7 +14,7 @@ export function ProgressList({ entries, onCorrect }: { entries: Progress[]; onCo
   return (
     <ul className="calendar-progress">
       {entries.map((entry) => (
-        <li key={entry.book_id}>
+        <li key={entry.book_id} className="book-cover" style={bookCoverStyle(entry.book_id)}>
           <span className="calendar-book-title">{entry.book.title}</span>
           <span className="calendar-book-progress">
             {percentFormat.format(entry.current_page / entry.total_pages)}

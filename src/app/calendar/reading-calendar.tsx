@@ -23,7 +23,7 @@ const kyivDateFormat = new Intl.DateTimeFormat("en", {
 });
 
 function todayInKyiv() {
-  const parts = Object.fromEntries(kyivDateFormat.formatToParts().map(({ type, value }) => [type, value]));
+  const parts = Object.fromEntries(kyivDateFormat.formatToParts(Date.now()).map(({ type, value }) => [type, value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 }
 
@@ -51,9 +51,9 @@ function buildWeeks(month: Date, nextMonth: Date) {
 
 export default function ReadingCalendar() {
   const client = useReadingClient();
-  const today = todayInKyiv();
+  const [today, setToday] = useState(todayInKyiv);
   const [month, setMonth] = useState(() => monthStart(new Date(today)));
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [result, setResult] = useState<CalendarResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [correcting, setCorrecting] = useState<Progress | null>(null);
@@ -61,6 +61,16 @@ export default function ReadingCalendar() {
   const nextMonth = monthStart(month, 1);
   const firstDayNextMonth = dateKey(nextMonth);
   const inCurrentMonth = firstDay <= today && today < firstDayNextMonth;
+
+  useEffect(() => {
+    const refreshToday = () => setToday(todayInKyiv());
+    const timer = window.setInterval(refreshToday, 60_000);
+    window.addEventListener("focus", refreshToday);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshToday);
+    };
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -104,14 +114,19 @@ export default function ReadingCalendar() {
     if (items) items.push(entry);
     else byDay.set(entry.reading_date, [entry]);
   }
-  const selectedDay = selected ?? (inCurrentMonth ? today : entries[0]?.reading_date ?? firstDay);
-  const selectedEntries = byDay.get(selectedDay) ?? [];
+  const selectedEntries = selectedDay ? byDay.get(selectedDay) ?? [] : [];
   const weeks = buildWeeks(month, nextMonth);
 
-  function moveToMonth(next: Date, selectedDay: string | null = null) {
+  function moveToMonth(next: Date, selection: string | null = null) {
     if (dateKey(next) !== firstDay) setResult(null);
     setMonth(next);
-    setSelected(selectedDay);
+    setSelectedDay(selection);
+  }
+
+  function goToToday() {
+    const currentDay = todayInKyiv();
+    setToday(currentDay);
+    moveToMonth(monthStart(new Date(currentDay)), currentDay);
   }
 
   return (
@@ -125,7 +140,7 @@ export default function ReadingCalendar() {
         <h2 id="calendar-month" aria-live="polite">{monthFormat.format(month)}</h2>
         <div className="calendar-controls" aria-label="Calendar navigation">
           <button type="button" onClick={() => moveToMonth(monthStart(month, -1))} aria-label="Previous month">‹</button>
-          <button type="button" onClick={() => moveToMonth(monthStart(new Date(today)), today)}>Today</button>
+          <button type="button" onClick={goToToday} disabled={inCurrentMonth && selectedDay === today}>Today</button>
           <button type="button" onClick={() => moveToMonth(nextMonth)} aria-label="Next month" disabled={inCurrentMonth}>›</button>
         </div>
       </div>
@@ -149,7 +164,6 @@ export default function ReadingCalendar() {
                 const items = byDay.get(key) ?? [];
                 return (
                   <td className="calendar-day" key={key}>
-                    <time className="calendar-date" dateTime={key} aria-current={key === today ? "date" : undefined}>{day.getUTCDate()}</time>
                     <button
                       className="calendar-day-select"
                       type="button"
@@ -157,9 +171,9 @@ export default function ReadingCalendar() {
                       aria-pressed={key === selectedDay}
                       aria-current={key === today ? "date" : undefined}
                       data-has-progress={items.length > 0}
-                      onClick={() => setSelected(key)}
+                      onClick={() => setSelectedDay(key)}
                     >{day.getUTCDate()}</button>
-                    <ProgressList entries={items} onCorrect={setCorrecting} />
+                    <ProgressList entries={items} onCorrect={key === selectedDay ? setCorrecting : undefined} />
                   </td>
                 );
               })}
@@ -172,7 +186,7 @@ export default function ReadingCalendar() {
           {entries.length === 0 && (
             <p className="calendar-message">No progress logged this month. <Link href="/">Update a book on your shelf</Link> to record your progress.</p>
           )}
-          {entries.length > 0 && (
+          {entries.length > 0 && selectedDay && (
             <section className="calendar-day-detail" aria-label="Selected day">
               <h3>{dayFormat.format(new Date(selectedDay))}</h3>
               {selectedEntries.length > 0

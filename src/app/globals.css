@@ -198,6 +198,8 @@ dialog::backdrop { background: var(--overlay); }
 .calendar-day-select[aria-current="date"] { background: var(--accent); color: var(--on-accent); }
 .calendar-day-select[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent); }
 .calendar-day-detail { display: none; }
+.calendar-day-action { margin-top: .35rem; }
+.calendar-day-action button { max-width: 100%; overflow-wrap: anywhere; }
 .calendar-progress { list-style: none; margin: .35rem 0 0; padding: 0; display: grid; gap: .35rem; }
 .calendar-progress li {
   background: var(--progress-soft);
@@ -214,7 +216,7 @@ dialog::backdrop { background: var(--overlay); }
 @media (max-width: 52em) {
   .calendar-table th { padding-inline: .1rem; }
   .calendar-day { padding: .12rem; height: auto; }
-  .calendar-day > .calendar-progress { display: none; }
+  .calendar-day > .calendar-progress, .calendar-day-action { display: none; }
   .calendar-day-select {
     position: relative;
     display: block;
@@ -233,6 +235,7 @@ dialog::backdrop { background: var(--overlay); }
     border-radius: 50%;
     background: var(--progress);
   }
+  .calendar-day-detail > button { justify-self: start; }
   .calendar-day-detail { display: grid; gap: .5rem; margin-top: 1rem; }
 }
 

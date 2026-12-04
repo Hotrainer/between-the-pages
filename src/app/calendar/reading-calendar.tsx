@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useReadingClient } from "../reading-room/reading-client";
 import { dayFormat, monthFormat } from "./calendar-format";
+import { LostPages } from "./lost-pages";
 import { PageStatistics } from "./page-statistics";
 import { ProgressList } from "./progress-list";
 import { ProgressCorrection } from "./progress-correction";
@@ -53,10 +54,11 @@ export default function ReadingCalendar() {
   const client = useReadingClient();
   const [today, setToday] = useState(todayInKyiv);
   const [month, setMonth] = useState(() => monthStart(new Date(today)));
-  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const [selectedDay, setSelectedDay] = useState<string | null>(today);
   const [result, setResult] = useState<CalendarResult | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [correcting, setCorrecting] = useState<Progress | null>(null);
+  const [addingDay, setAddingDay] = useState<string | null>(null);
   const firstDay = dateKey(month);
   const nextMonth = monthStart(month, 1);
   const firstDayNextMonth = dateKey(nextMonth);
@@ -117,6 +119,17 @@ export default function ReadingCalendar() {
   const selectedEntries = selectedDay ? byDay.get(selectedDay) ?? [] : [];
   const weeks = buildWeeks(month, nextMonth);
 
+  const addLostPages = selectedDay && selectedDay < today && (
+    <button type="button" onClick={() => setAddingDay(selectedDay)}>Add lostpages</button>
+  );
+
+  function refreshProgress() {
+    setAddingDay(null);
+    setCorrecting(null);
+    setResult(null);
+    setAttempt((value) => value + 1);
+  }
+
   function moveToMonth(next: Date, selection: string | null = null) {
     if (dateKey(next) !== firstDay) setResult(null);
     setMonth(next);
@@ -173,6 +186,7 @@ export default function ReadingCalendar() {
                       data-has-progress={items.length > 0}
                       onClick={() => setSelectedDay(key)}
                     >{day.getUTCDate()}</button>
+                    {key === selectedDay && addLostPages && <div className="calendar-day-action">{addLostPages}</div>}
                     <ProgressList entries={items} onCorrect={key === selectedDay ? setCorrecting : undefined} />
                   </td>
                 );
@@ -186,9 +200,10 @@ export default function ReadingCalendar() {
           {entries.length === 0 && (
             <p className="calendar-message">No progress logged this month. <Link href="/">Update a book on your shelf</Link> to record your progress.</p>
           )}
-          {entries.length > 0 && selectedDay && (
+          {selectedDay && (
             <section className="calendar-day-detail" aria-label="Selected day">
               <h3>{dayFormat.format(new Date(selectedDay))}</h3>
+              {addLostPages}
               {selectedEntries.length > 0
                 ? <ProgressList entries={selectedEntries} onCorrect={setCorrecting} />
                 : <p>No progress logged on this day.</p>}
@@ -196,11 +211,8 @@ export default function ReadingCalendar() {
           )}
         </>
       )}
-      {correcting && <ProgressCorrection entry={correcting} onClose={() => setCorrecting(null)} onSave={() => {
-        setCorrecting(null);
-        setResult(null);
-        setAttempt((value) => value + 1);
-      }} />}
+      {addingDay && <LostPages date={addingDay} onClose={() => setAddingDay(null)} onSave={refreshProgress} />}
+      {correcting && <ProgressCorrection entry={correcting} onClose={() => setCorrecting(null)} onSave={refreshProgress} />}
     </main>
   );
 }

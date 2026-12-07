@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import type { PointerEvent } from "react";
+import { useLocalization } from "../localization/use-localization";
 import { maxBookRating } from "./book";
 
 const ratings = Array.from({ length: maxBookRating }, (_, index) => index + 1);
@@ -13,6 +14,7 @@ function ratingAtPointer(event: PointerEvent<HTMLDivElement>) {
 }
 
 export function RatingPicker({ initialRating, disabled }: { initialRating: number | null; disabled: boolean }) {
+  const { t } = useLocalization();
   const [rating, setRating] = useState(initialRating);
   const [preview, setPreview] = useState<number | null>(null);
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
@@ -48,7 +50,7 @@ export function RatingPicker({ initialRating, disabled }: { initialRating: numbe
 
   return (
     <fieldset className="rating-picker" disabled={disabled}>
-      <legend>Rating</legend>
+      <legend>{t("rating")}</legend>
       <div className="rating-row">
         <div
           className="rating-stars"
@@ -66,7 +68,7 @@ export function RatingPicker({ initialRating, disabled }: { initialRating: numbe
                 type="radio"
                 name="rating"
                 value={value}
-                aria-label={`${value} out of ${maxBookRating}`}
+                aria-label={t("scoreOutOf", { value, max: maxBookRating })}
                 checked={rating === value}
                 onChange={() => { setRating(value); setPreview(null); }}
               />
@@ -76,7 +78,7 @@ export function RatingPicker({ initialRating, disabled }: { initialRating: numbe
         </div>
         <span className="rating-score" aria-hidden="true">{shownRating ?? "—"} / {maxBookRating}</span>
       </div>
-      <button className="quiet rating-clear" type="button" onClick={clearRating} disabled={rating === null}>Clear rating</button>
+      <button className="quiet rating-clear" type="button" onClick={clearRating} disabled={rating === null}>{t("clearRating")}</button>
     </fieldset>
   );
 }

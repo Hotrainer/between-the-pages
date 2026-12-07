@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { Modal } from "../reading-room/modal";
 import { useReadingClient } from "../reading-room/reading-client";
-import { dayFormat } from "./calendar-format";
+import type { Message } from "../localization/messages";
+import { useLocalization } from "../localization/use-localization";
 
 type BookOption = {
   id: string;
@@ -17,10 +18,11 @@ export function LostPages({ date, onClose, onSave }: {
   onSave: () => void;
 }) {
   const client = useReadingClient();
+  const { dayDate, number, quantity, t } = useLocalization();
   const [books, setBooks] = useState<BookOption[] | null>(null);
   const [bookId, setBookId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<{ key: Message; pageLimit?: number } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -45,7 +47,7 @@ export function LostPages({ date, onClose, onSave }: {
         setBooks(options);
         if (options.length === 1) setBookId(options[0].id);
       } catch {
-        if (!controller.signal.aborted) setError("Could not load your books.");
+        if (!controller.signal.aborted) setError({ key: "loadBooksError" });
       }
     }
     void loadBooks();
@@ -60,11 +62,11 @@ export function LostPages({ date, onClose, onSave }: {
     if (!selectedBook || busy) return;
     const pages = Number(new FormData(event.currentTarget).get("pages"));
     if (!Number.isSafeInteger(pages) || pages < 1) {
-      setError("Enter a positive whole number of pages.");
+      setError({ key: "positivePages" });
       return;
     }
     setBusy(true);
-    setError("");
+    setError(null);
     try {
       const { error } = await client.rpc("add_lost_pages", {
         target_book_id: selectedBook.id,
@@ -73,14 +75,17 @@ export function LostPages({ date, onClose, onSave }: {
         expected_page: savedPage,
       });
       if (error) {
-        if (error.code === "40001") setError("This entry changed. Close and reopen this form to see the saved progress.");
-        else if (error.code === "22023") setError(error.message);
-        else setError("Could not add your pages. Try again.");
+        const limit = error.code === "22023" && /^Adding these pages would exceed the (saved )?book length of (\d+) pages\.$/.exec(error.message);
+        if (error.code === "40001") setError({ key: "lostPagesChanged" });
+        else if (limit) setError({ key: limit[1] ? "exceedsSavedLength" : "exceedsBookLength", pageLimit: Number(limit[2]) });
+        else if (error.code === "22023" && error.message === "Select a past day in the calendar.") setError({ key: "choosePastDay" });
+        else if (error.code === "22023" && error.message === "Enter a positive number of pages.") setError({ key: "positivePages" });
+        else setError({ key: "lostPagesError" });
         return;
       }
       onSave();
     } catch {
-      setError("Could not add your pages. Try again.");
+      setError({ key: "lostPagesError" });
     } finally {
       setBusy(false);
     }
@@ -89,36 +94,36 @@ export function LostPages({ date, onClose, onSave }: {
   return (
     <Modal onClose={onClose} busy={busy}>
       <header className="dialog-heading">
-        <h2 id="editor-heading">Add lostpages</h2>
-        <button type="button" className="quiet" onClick={onClose} disabled={busy}>Close</button>
+        <h2 id="editor-heading">{t("lostPages")}</h2>
+        <button type="button" className="quiet" onClick={onClose} disabled={busy}>{t("close")}</button>
       </header>
       <form className="form-stack" onSubmit={save}>
-        <p>{dayFormat.format(new Date(date))}</p>
-        {!books && !error && <p role="status">Loading your books…</p>}
-        {books?.length === 0 && <p>Your shelf is empty. Add a book to log pages.</p>}
+        <p>{dayDate.format(new Date(date))}</p>
+        {!books && !error && <p role="status">{t("loadingBooks")}</p>}
+        {books?.length === 0 && <p>{t("emptyShelfForPages")}</p>}
         {books && books.length > 0 && (
           <>
-            <label>Book
+            <label>{t("book")}
               <select value={bookId} required disabled={busy} onChange={(event) => {
                 setBookId(event.target.value);
-                setError("");
+                setError(null);
               }}>
-                <option value="" disabled>Choose a book</option>
+                <option value="" disabled>{t("chooseBook")}</option>
                 {books.map((book) => <option key={book.id} value={book.id}>{book.title}{book.author && ` · ${book.author}`}</option>)}
               </select>
             </label>
-            {savedPage !== null && <p>Page {savedPage} is already saved for this day.</p>}
-            <label>Pages read to add
+            {savedPage !== null && <p>{t("pageAlreadySaved", { page: number.format(savedPage) })}</p>}
+            <label>{t("pagesToAdd")}
               <input key={bookId} name="pages" type="number" min="1" max="1000000" step="1" required disabled={busy} />
             </label>
-            <button className="primary" disabled={busy || !bookId}>{busy ? "Saving…" : "Save pages"}</button>
+            <button className="primary" disabled={busy || !bookId}>{t(busy ? "saving" : "savePages")}</button>
           </>
         )}
-        {error && <p className="error" role="alert">{error}</p>}
+        {error && <p className="error" role="alert">{t(error.key, error.pageLimit ? { pages: quantity(error.pageLimit, "page") } : undefined)}</p>}
         {!books && error && <button type="button" onClick={() => {
-          setError("");
+          setError(null);
           setAttempt((value) => value + 1);
-        }}>Retry</button>}
+        }}>{t("retry")}</button>}
       </form>
     </Modal>
   );

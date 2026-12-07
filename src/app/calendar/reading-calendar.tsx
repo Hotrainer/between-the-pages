@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { bookCoverColor } from "../reading-room/book-colors";
 import { useReadingClient } from "../reading-room/reading-client";
-import { dayFormat, monthFormat } from "./calendar-format";
+import { LinkedMessage, useLocalization } from "../localization/use-localization";
 import { LostPages } from "./lost-pages";
 import { PageStatistics } from "./page-statistics";
 import { ProgressList } from "./progress-list";
@@ -16,7 +16,8 @@ type CalendarResult = {
   entries: Progress[] | null;
 };
 
-const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+// 2024-01-01 was a Monday. Use this fixed week to get localized weekday labels.
+const weekdays = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2024, 0, index + 1)));
 const kyivDateFormat = new Intl.DateTimeFormat("en", {
   timeZone: "Europe/Kyiv",
   year: "numeric",
@@ -53,6 +54,7 @@ function buildWeeks(month: Date, nextMonth: Date) {
 
 export default function ReadingCalendar() {
   const client = useReadingClient();
+  const { dayDate, monthDate, number, quantity, shortWeekday, weekday, t } = useLocalization();
   const [today, setToday] = useState(todayInKyiv);
   const [month, setMonth] = useState(() => monthStart(new Date(today)));
   const [selectedDay, setSelectedDay] = useState<string | null>(today);
@@ -121,7 +123,7 @@ export default function ReadingCalendar() {
   const weeks = buildWeeks(month, nextMonth);
 
   const addLostPages = selectedDay && selectedDay < today && (
-    <button type="button" onClick={() => setAddingDay(selectedDay)}>Add lostpages</button>
+    <button type="button" onClick={() => setAddingDay(selectedDay)}>{t("lostPages")}</button>
   );
 
   function refreshProgress() {
@@ -146,28 +148,32 @@ export default function ReadingCalendar() {
   return (
     <main className="shelf">
       <div className="calendar-heading">
-        <h1>Reading calendar</h1>
-        <p>Progress is grouped by Kyiv date.</p>
+        <h1>{t("readingCalendarHeading")}</h1>
+        <p>{t("kyivDates")}</p>
       </div>
       <PageStatistics key={attempt} today={today} />
       <div className="calendar-toolbar">
-        <h2 id="calendar-month" aria-live="polite">{monthFormat.format(month)}</h2>
-        <div className="calendar-controls" aria-label="Calendar navigation">
-          <button type="button" onClick={() => moveToMonth(monthStart(month, -1))} aria-label="Previous month">‹</button>
-          <button type="button" onClick={goToToday} disabled={inCurrentMonth && selectedDay === today}>Today</button>
-          <button type="button" onClick={() => moveToMonth(nextMonth)} aria-label="Next month" disabled={inCurrentMonth}>›</button>
+        <h2 id="calendar-month" aria-live="polite">{monthDate.format(month)}</h2>
+        <div className="calendar-controls" aria-label={t("calendarNavigation")}>
+          <button type="button" onClick={() => moveToMonth(monthStart(month, -1))} aria-label={t("previousMonth")}>‹</button>
+          <button type="button" onClick={goToToday} disabled={inCurrentMonth && selectedDay === today}>{t("today")}</button>
+          <button type="button" onClick={() => moveToMonth(nextMonth)} aria-label={t("nextMonth")} disabled={inCurrentMonth}>›</button>
         </div>
       </div>
-      {!currentResult && <p className="calendar-message" role="status">Loading reading history…</p>}
+      {!currentResult && <p className="calendar-message" role="status">{t("loadingHistory")}</p>}
       {currentResult?.entries === null && (
         <div className="calendar-message">
-          <p className="error" role="alert">Could not load this month’s reading history.</p>
-          <button type="button" onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>Retry</button>
+          <p className="error" role="alert">{t("loadHistoryError")}</p>
+          <button type="button" onClick={() => { setResult(null); setAttempt((value) => value + 1); }}>{t("retry")}</button>
         </div>
       )}
       <table className="calendar-table" aria-labelledby="calendar-month" aria-busy={!currentResult}>
         <thead>
-          <tr>{weekdays.map((weekday) => <th key={weekday} scope="col" aria-label={weekday}>{weekday.slice(0, 3)}</th>)}</tr>
+          <tr>
+            {weekdays.map((day) => (
+              <th key={day.getUTCDate()} scope="col" aria-label={weekday.format(day)}>{shortWeekday.format(day)}</th>
+            ))}
+          </tr>
         </thead>
         <tbody>
           {weeks.map((week, weekNumber) => (
@@ -181,12 +187,12 @@ export default function ReadingCalendar() {
                     <button
                       className="calendar-day-select"
                       type="button"
-                      aria-label={`${dayFormat.format(day)}, ${items.length} ${items.length === 1 ? "book" : "books"} logged`}
+                      aria-label={t("loggedBooks", { date: dayDate.format(day), books: quantity(items.length, "book") })}
                       aria-pressed={key === selectedDay}
                       aria-current={key === today ? "date" : undefined}
                       onClick={() => setSelectedDay(key)}
                     >
-                      {day.getUTCDate()}
+                      {number.format(day.getUTCDate())}
                       {items.length > 0 && (
                         <span className="calendar-cover-marks" aria-hidden="true">
                           {items.map(({ book_id }) => (
@@ -207,15 +213,17 @@ export default function ReadingCalendar() {
       {currentResult?.entries && (
         <>
           {entries.length === 0 && (
-            <p className="calendar-message">No progress logged this month. <Link href="/">Update a book on your shelf</Link> to record your progress.</p>
+            <p className="calendar-message">
+              <LinkedMessage text={t("emptyMonth")}><Link href="/">{t("updateShelfBook")}</Link></LinkedMessage>
+            </p>
           )}
           {selectedDay && (
-            <section className="calendar-day-detail" aria-label="Selected day">
-              <h3>{dayFormat.format(new Date(selectedDay))}</h3>
+            <section className="calendar-day-detail" aria-label={t("selectedDay")}>
+              <h3>{dayDate.format(new Date(selectedDay))}</h3>
               {addLostPages}
               {selectedEntries.length > 0
                 ? <ProgressList entries={selectedEntries} onCorrect={setCorrecting} />
-                : <p>No progress logged on this day.</p>}
+                : <p>{t("emptyDay")}</p>}
             </section>
           )}
         </>

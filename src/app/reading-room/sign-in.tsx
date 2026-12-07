@@ -3,10 +3,13 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import type { Message } from "../localization/messages";
+import { useLocalization } from "../localization/use-localization";
 
 export function SignIn({ client }: { client: SupabaseClient }) {
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "">("");
   const [busy, setBusy] = useState(false);
+  const { t } = useLocalization();
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -18,9 +21,9 @@ export function SignIn({ client }: { client: SupabaseClient }) {
         email: String(fields.get("email")).trim(),
         password: String(fields.get("password")),
       });
-      if (error) setError(error.message);
+      if (error) setError(error.code === "invalid_credentials" ? "invalidCredentials" : "signInError");
     } catch {
-      setError("Could not reach Supabase. Try again.");
+      setError("signInConnectionError");
     } finally {
       setBusy(false);
     }
@@ -28,13 +31,13 @@ export function SignIn({ client }: { client: SupabaseClient }) {
 
   return (
     <main className="welcome-card">
-      <p className="brand">Between the Pages</p>
-      <h1>Sign in to your shelf</h1>
+      <p className="brand">{t("brand")}</p>
+      <h1>{t("signInTitle")}</h1>
       <form className="form-stack" onSubmit={signIn}>
-        <label>Email<input name="email" type="email" autoComplete="username" required /></label>
-        <label>Password<input name="password" type="password" autoComplete="current-password" required /></label>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        <label>{t("email")}<input name="email" type="email" autoComplete="username" required /></label>
+        <label>{t("password")}<input name="password" type="password" autoComplete="current-password" required /></label>
+        {error && <p className="error" role="alert">{t(error)}</p>}
+        <button className="primary" disabled={busy}>{t(busy ? "signingIn" : "signIn")}</button>
       </form>
     </main>
   );

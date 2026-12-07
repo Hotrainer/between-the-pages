@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { finishedDateFormat, maxBookRating } from "../reading-room/book";
+import { useLocalization } from "../localization/use-localization";
+import { maxBookRating } from "../reading-room/book";
 import type { Book } from "../reading-room/book";
 import { Modal } from "../reading-room/modal";
 import { RatingPicker } from "../reading-room/rating-picker";
@@ -15,27 +16,28 @@ function normalize(value: string) {
   return value.trim().toLowerCase();
 }
 
-function filterOptions(values: string[]) {
+function filterOptions(values: string[], locale: string) {
   const options = new Map<string, string>();
   for (const value of values) {
     const key = normalize(value);
     if (key && !options.has(key)) options.set(key, value.trim());
   }
-  return [...options].sort(([, first], [, second]) => first.localeCompare(second));
+  return [...options].sort(([, first], [, second]) => first.localeCompare(second, locale));
 }
 
 export function MyRating() {
+  const { locale, quantity, shortDate, t } = useLocalization();
   const { books, setBooks, loadFailed, retryLoad } = useShelfBooks(true);
   const [filters, setFilters] = useState(defaultFilters);
   const [editing, setEditing] = useState<Book | null>(null);
   const finished = books ?? [];
   const years = [...new Set(finished.flatMap((book) => book.finished_on ? [book.finished_on.slice(0, 4)] : []))].sort((a, b) => Number(b) - Number(a));
   const filterFields = [
-    { name: "year", label: "Completion year", all: "All time", options: years.map((year) => [year, year]) },
-    { name: "tag", label: "Tag", all: "All tags", options: filterOptions(finished.flatMap((book) => book.tags)) },
-    { name: "language", label: "Language", all: "All languages", options: filterOptions(finished.map((book) => book.language)) },
-    { name: "author", label: "Author", all: "All authors", options: filterOptions(finished.map((book) => book.author)) },
-    { name: "rating", label: "Rating", all: "All ratings", options: [["best", "Highest rated only"], ["unrated", "Unrated only"]] },
+    { name: "year", label: t("completionYear"), all: t("allTime"), options: years.map((year) => [year, year]) },
+    { name: "tag", label: t("tag"), all: t("allTags"), options: filterOptions(finished.flatMap((book) => book.tags), locale) },
+    { name: "language", label: t("language"), all: t("allLanguages"), options: filterOptions(finished.map((book) => book.language), locale) },
+    { name: "author", label: t("author"), all: t("allAuthors"), options: filterOptions(finished.map((book) => book.author), locale) },
+    { name: "rating", label: t("rating"), all: t("allRatings"), options: [["best", t("highestRating")], ["unrated", t("unratedOnly")]] },
   ] as const;
 
   const ranked = finished.filter((book) => (
@@ -59,15 +61,15 @@ export function MyRating() {
 
   return (
     <main className="shelf">
-      <div className="shelf-heading"><h1>My Rating</h1></div>
-      {!books && !loadFailed && <p role="status">Loading your finished books…</p>}
+      <div className="shelf-heading"><h1>{t("myRating")}</h1></div>
+      {!books && !loadFailed && <p role="status">{t("loadingFinished")}</p>}
       {loadFailed && (
         <>
-          <p className="error" role="alert">Could not load your finished books. Check your connection and try again.</p>
-          <button type="button" onClick={retryLoad}>Retry</button>
+          <p className="error" role="alert">{t("loadFinishedError")}</p>
+          <button type="button" onClick={retryLoad}>{t("retry")}</button>
         </>
       )}
-      {books?.length === 0 && <p className="empty">Finished books will appear here.</p>}
+      {books?.length === 0 && <p className="empty">{t("emptyLibrary")}</p>}
       {finished.length > 0 && (
         <>
           <div className="rating-filters">
@@ -82,9 +84,9 @@ export function MyRating() {
             ))}
           </div>
           <div className="rating-summary">
-            <p role="status">{visible.length} {visible.length === 1 ? "book" : "books"}</p>
+            <p role="status">{quantity(visible.length, "book")}</p>
             {Object.values(filters).some(Boolean) && (
-              <button type="button" className="quiet" onClick={() => setFilters(defaultFilters)}>Clear filters</button>
+              <button type="button" className="quiet" onClick={() => setFilters(defaultFilters)}>{t("clearFilters")}</button>
             )}
           </div>
           {visible.length > 0 ? (
@@ -98,8 +100,8 @@ export function MyRating() {
                         <span key={index}>{value}</span>
                       ))}
                       {book.finished_on ? (
-                        <time dateTime={book.finished_on}>{finishedDateFormat.format(new Date(book.finished_on))}</time>
-                      ) : <span>Completion date unknown</span>}
+                        <time dateTime={book.finished_on}>{shortDate.format(new Date(book.finished_on))}</time>
+                      ) : <span>{t("completionDateUnknown")}</span>}
                     </p>
                     {book.tags.length > 0 && (
                       <div className="tags">
@@ -110,7 +112,7 @@ export function MyRating() {
                     )}
                   </div>
                   <div className="rating-entry-action">
-                    {book.rating === null ? <p className="rating-unrated">Unrated</p> : (
+                    {book.rating === null ? <p className="rating-unrated">{t("unrated")}</p> : (
                       <p className="book-rating">
                         <span aria-hidden="true">{"★".repeat(book.rating)}{"☆".repeat(maxBookRating - book.rating)}</span>
                         <span>{book.rating} / {maxBookRating}</span>
@@ -119,15 +121,15 @@ export function MyRating() {
                     <button
                       type="button"
                       onClick={() => setEditing(book)}
-                      aria-label={`${book.rating === null ? "Rate book" : "Edit rating"} for ${book.title}`}
+                      aria-label={t(book.rating === null ? "rateBookLabel" : "editRatingLabel", { title: book.title })}
                     >
-                      {book.rating === null ? "Rate book" : "Edit rating"}
+                      {t(book.rating === null ? "rateBook" : "editRating")}
                     </button>
                   </div>
                 </li>
               ))}
             </ul>
-          ) : <p className="empty">No books match these filters.</p>}
+          ) : <p className="empty">{t("noMatchingBooks")}</p>}
         </>
       )}
       {editing && <RatingDialog book={editing} onClose={() => setEditing(null)} onSave={saveRating} />}
@@ -141,14 +143,15 @@ function RatingDialog({ book, onClose, onSave }: {
   onSave: (id: string, rating: Book["rating"]) => void;
 }) {
   const client = useReadingClient();
+  const { t } = useLocalization();
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [failed, setFailed] = useState(false);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const rating = Number(new FormData(event.currentTarget).get("rating")) || null;
     setBusy(true);
-    setError("");
+    setFailed(false);
     try {
       const { data, error } = await client.from("books")
         .update({ rating })
@@ -159,7 +162,7 @@ function RatingDialog({ book, onClose, onSave }: {
       if (error) throw error;
       onSave(data.id, data.rating);
     } catch {
-      setError("Could not save this rating. Try again.");
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -169,13 +172,13 @@ function RatingDialog({ book, onClose, onSave }: {
     <Modal onClose={onClose} busy={busy} labelledBy="rating-heading">
       <header className="dialog-heading">
         <h2 id="rating-heading">{book.title}</h2>
-        <button type="button" className="quiet" onClick={onClose} disabled={busy}>Close</button>
+        <button type="button" className="quiet" onClick={onClose} disabled={busy}>{t("close")}</button>
       </header>
       <form className="form-stack" onSubmit={save}>
         <RatingPicker initialRating={book.rating} disabled={busy} />
-        {error && <p className="error" role="alert">{error}</p>}
+        {failed && <p className="error" role="alert">{t("saveRatingError")}</p>}
         <div className="editor-actions">
-          <button type="submit" className="primary" disabled={busy}>{busy ? "Saving…" : "Save rating"}</button>
+          <button type="submit" className="primary" disabled={busy}>{t(busy ? "saving" : "saveRating")}</button>
         </div>
       </form>
     </Modal>

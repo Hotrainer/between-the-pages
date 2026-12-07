@@ -1,4 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Message } from "./localization/messages";
+
+export class LibraryExportError extends Error {
+  constructor(readonly messageKey: Message) {
+    super(messageKey);
+  }
+}
 
 const exportTables = [
   {
@@ -20,7 +27,7 @@ const exportTables = [
 
 export async function exportLibrary(client: SupabaseClient) {
   const { data: { user }, error } = await client.auth.getUser();
-  if (error || !user) throw new Error("Sign in again before exporting.");
+  if (error || !user) throw new LibraryExportError("exportSignIn");
 
   const collections: Record<string, Record<string, unknown>[]> = {};
   const pageSize = 200;
@@ -32,7 +39,7 @@ export async function exportLibrary(client: SupabaseClient) {
       for (const column of order) query = query.order(column);
       const { data, error } = await query.range(from, from + pageSize - 1)
         .returns<Record<string, unknown>[]>();
-      if (error || !data) throw new Error("Export failed. Check your connection and try again.");
+      if (error || !data) throw new LibraryExportError("exportConnectionError");
       for (const row of data) {
         rows.push(Object.fromEntries(fields.map((field) => [field, row[field]])));
       }
@@ -43,7 +50,7 @@ export async function exportLibrary(client: SupabaseClient) {
 
   const { data: { user: currentUser }, error: sessionError } = await client.auth.getUser();
   if (sessionError || currentUser?.id !== user.id) {
-    throw new Error("Your sign-in changed during export. Please try again.");
+    throw new LibraryExportError("exportSessionChanged");
   }
 
   return {

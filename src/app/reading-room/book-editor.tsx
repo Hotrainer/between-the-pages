@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useState } from "react";
 import type { FormEvent } from "react";
+import type { Message } from "../localization/messages";
+import { LinkedMessage, useLocalization } from "../localization/use-localization";
 import { bookColumns, statuses } from "./book";
 import type { Book, BookFields, Status } from "./book";
 import { Modal } from "./modal";
@@ -17,10 +19,11 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
   onDelete: (id: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useLocalization();
   const [status, setStatus] = useState<Status>(book?.status ?? "want");
   const [busy, setBusy] = useState(false);
   const [noteBusy, setNoteBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "">("");
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -32,14 +35,14 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
     for (const entry of String(data.get("tags")).split(",")) {
       const tag = entry.trim();
       if ([...tag].length > 50) {
-        setError("Each tag can contain up to 50 characters.");
+        setError("tagTooLong");
         return;
       }
       if (tag && !tags.has(tag.toLocaleLowerCase())) tags.set(tag.toLocaleLowerCase(), tag);
     }
     if (!title || !Number.isInteger(total) || total < 1 || total > 1000000 ||
         !Number.isInteger(page) || page < 0 || page > total || tags.size > 20) {
-      setError("Enter a title, keep progress within the total page count, and use up to 20 tags.");
+      setError("bookValidation");
       return;
     }
     const fields: BookFields = {
@@ -60,14 +63,14 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
       if (error) throw error;
       onSave(data);
     } catch {
-      setError("Could not save this book. Try again.");
+      setError("saveBookError");
     } finally {
       setBusy(false);
     }
   }
 
   async function remove() {
-    if (!book || !window.confirm(`Delete “${book.title}”, its notes, and its reading history?`)) return;
+    if (!book || !window.confirm(t("confirmDeleteBook", { title: book.title }))) return;
     setBusy(true);
     setError("");
     try {
@@ -75,7 +78,7 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
       if (error) throw error;
       onDelete(book.id);
     } catch {
-      setError("Could not delete this book. Try again.");
+      setError("deleteBookError");
     } finally {
       setBusy(false);
     }
@@ -84,27 +87,31 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
   return (
     <Modal onClose={onClose} busy={busy || noteBusy}>
       <header className="dialog-heading">
-        <h2 id="editor-heading">{book ? "Edit book" : "Add a book"}</h2>
-        <button className="quiet" onClick={onClose} disabled={busy || noteBusy}>Close</button>
+        <h2 id="editor-heading">{t(book ? "editBook" : "addBook")}</h2>
+        <button className="quiet" onClick={onClose} disabled={busy || noteBusy}>{t("close")}</button>
       </header>
       <form className="form-stack" onSubmit={save}>
-        <label>Title<input name="title" defaultValue={book?.title} required maxLength={250} /></label>
-        <label>Author<input name="author" defaultValue={book?.author} maxLength={200} /></label>
-        <label>Language<input name="language" defaultValue={book?.language} maxLength={80} placeholder="e.g. Ukrainian" /></label>
+        <label>{t("title")}<input name="title" defaultValue={book?.title} required maxLength={250} /></label>
+        <label>{t("author")}<input name="author" defaultValue={book?.author} maxLength={200} /></label>
+        <label>{t("language")}<input name="language" defaultValue={book?.language} maxLength={80} placeholder={t("languageExample")} /></label>
         <div className="form-row">
-          <label>Total pages<input name="total" type="number" min="1" max="1000000" defaultValue={book?.total_pages} required /></label>
-          <label>Status<select name="status" value={status} onChange={(event) => setStatus(event.target.value as Status)}>
-            {Object.entries(statuses).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          <label>{t("totalPages")}<input name="total" type="number" min="1" max="1000000" defaultValue={book?.total_pages} required /></label>
+          <label>{t("status")}<select name="status" value={status} onChange={(event) => setStatus(event.target.value as Status)}>
+            {statuses.map((value) => <option key={value} value={value}>{t(value)}</option>)}
           </select></label>
         </div>
-        {status === "reading" && <label>Current page<input name="page" type="number" min="0" max="1000000" defaultValue={book?.status === "reading" ? book.current_page : 0} required /></label>}
-        {book && <p>Saving a new page records progress for today. To fix an earlier mistake, <Link href="/calendar">open the calendar</Link> and choose “Correct entry” on the original date.</p>}
+        {status === "reading" && <label>{t("currentPage")}<input name="page" type="number" min="0" max="1000000" defaultValue={book?.status === "reading" ? book.current_page : 0} required /></label>}
+        {book && (
+          <p>
+            <LinkedMessage text={t("bookProgressHint")}><Link href="/calendar">{t("openCalendar")}</Link></LinkedMessage>
+          </p>
+        )}
         <RatingPicker initialRating={book?.rating ?? null} disabled={busy || noteBusy} />
-        <label>Tags <small>Separate tags with commas. Use up to 20 tags of 50 characters each.</small><input name="tags" defaultValue={book?.tags.join(", ")} /></label>
-        {error && <p className="error" role="alert">{error}</p>}
+        <label>{t("tags")} <small>{t("tagsHint")}</small><input name="tags" defaultValue={book?.tags.join(", ")} /></label>
+        {error && <p className="error" role="alert">{t(error)}</p>}
         <div className="editor-actions">
-          <button className="primary" disabled={busy || noteBusy}>{busy ? "Working…" : "Save book"}</button>
-          {book && <button type="button" className="danger" disabled={busy || noteBusy} onClick={() => void remove()}>Delete book</button>}
+          <button className="primary" disabled={busy || noteBusy}>{t(busy ? "working" : "saveBook")}</button>
+          {book && <button type="button" className="danger" disabled={busy || noteBusy} onClick={() => void remove()}>{t("deleteBook")}</button>}
         </div>
       </form>
       {book && <Notes client={client} bookId={book.id} bookBusy={busy} pending={noteBusy} setPending={setNoteBusy} />}

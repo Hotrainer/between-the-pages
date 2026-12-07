@@ -215,8 +215,9 @@ dialog {
   padding: clamp(1rem, 4vw, 1.5rem);
 }
 dialog::backdrop { background: var(--overlay); }
-.font-size-options { display: grid; gap: .4rem; min-width: 0; margin: 0; padding: 0; border: 0; }
-.font-size-options label {
+.settings-options { display: grid; gap: .4rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.settings-options legend { margin-bottom: .4rem; padding: 0; font-weight: 700; }
+.settings-options label {
   display: flex;
   align-items: center;
   gap: .65rem;
@@ -226,8 +227,8 @@ dialog::backdrop { background: var(--overlay); }
   border-radius: .45rem;
   cursor: pointer;
 }
-.font-size-options label:has(:checked) { background: var(--accent-soft); border-color: var(--accent); }
-.font-size-options input { width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
+.settings-options label:has(:checked) { background: var(--accent-soft); border-color: var(--accent); }
+.settings-options input { width: 1rem; height: 1rem; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); }
 .note-section { display: grid; gap: .85rem; border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1rem; }
 .note { border-top: 1px solid var(--line); padding-top: .7rem; }
 .note p { white-space: pre-wrap; overflow-wrap: anywhere; margin: .35rem 0; }

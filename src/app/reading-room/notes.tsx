@@ -3,6 +3,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import type { Message } from "../localization/messages";
+import { useLocalization } from "../localization/use-localization";
 import type { Note } from "./book";
 
 export function Notes({ client, bookId, bookBusy, pending, setPending }: {
@@ -12,10 +14,11 @@ export function Notes({ client, bookId, bookBusy, pending, setPending }: {
   pending: boolean;
   setPending: (value: boolean) => void;
 }) {
+  const { noteDate, t } = useLocalization();
   const [notes, setNotes] = useState<Note[] | null>(null);
   const [draft, setDraft] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Message | "">("");
   const [reload, setReload] = useState(0);
 
   useEffect(() => {
@@ -28,7 +31,7 @@ export function Notes({ client, bookId, bookBusy, pending, setPending }: {
         if (error) throw error;
         if (active) setNotes(data);
       } catch {
-        if (active) setError("Could not load the notes.");
+        if (active) setError("loadNotesError");
       }
     }
     void loadNotes();
@@ -55,14 +58,14 @@ export function Notes({ client, bookId, bookBusy, pending, setPending }: {
       setNotes(selected ? notes.map((note) => note.id === selected ? data : note) : [data, ...notes]);
       clearDraft();
     } catch {
-      setError("Could not save this note. Try again.");
+      setError("saveNoteError");
     } finally {
       setPending(false);
     }
   }
 
   async function deleteNote(id: string) {
-    if (!notes || !window.confirm("Delete this note?")) return;
+    if (!notes || !window.confirm(t("confirmDeleteNote"))) return;
     setPending(true);
     setError("");
     try {
@@ -71,7 +74,7 @@ export function Notes({ client, bookId, bookBusy, pending, setPending }: {
       setNotes(notes.filter((note) => note.id !== id));
       if (selected === id) clearDraft();
     } catch {
-      setError("Could not delete this note. Try again.");
+      setError("deleteNoteError");
     } finally {
       setPending(false);
     }
@@ -79,28 +82,28 @@ export function Notes({ client, bookId, bookBusy, pending, setPending }: {
 
   return (
     <section className="note-section" aria-labelledby="notes-heading">
-      <h3 id="notes-heading">Reading notes</h3>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!notes && error && <button onClick={() => { setError(""); setReload((value) => value + 1); }}>Retry</button>}
-      {!notes && !error && <p role="status">Loading notes…</p>}
+      <h3 id="notes-heading">{t("readingNotes")}</h3>
+      {error && <p className="error" role="alert">{t(error)}</p>}
+      {!notes && error && <button onClick={() => { setError(""); setReload((value) => value + 1); }}>{t("retry")}</button>}
+      {!notes && !error && <p role="status">{t("loadingNotes")}</p>}
       {notes && (
         <>
           <form className="form-stack" onSubmit={saveNote}>
-            <label>{selected ? "Edit note" : "New note"}
+            <label>{t(selected ? "editNote" : "newNote")}
               <textarea rows={3} maxLength={5000} value={draft} onChange={(event) => setDraft(event.target.value)} required />
             </label>
             <div className="editor-actions">
-              <button disabled={pending || bookBusy || !draft.trim()}>{selected ? "Save note" : "Add note"}</button>
-              {selected && <button type="button" className="quiet" disabled={pending} onClick={clearDraft}>Cancel</button>}
+              <button disabled={pending || bookBusy || !draft.trim()}>{t(selected ? "saveNote" : "addNote")}</button>
+              {selected && <button type="button" className="quiet" disabled={pending} onClick={clearDraft}>{t("cancel")}</button>}
             </div>
           </form>
           {notes.map((note) => (
             <article className="note" key={note.id}>
-              <time dateTime={note.created_at}>{new Date(note.created_at).toLocaleDateString()}</time>
+              <time dateTime={note.created_at}>{noteDate.format(new Date(note.created_at))}</time>
               <p>{note.body}</p>
               <div className="editor-actions">
-                <button type="button" className="quiet" disabled={pending || bookBusy} onClick={() => { setSelected(note.id); setDraft(note.body); }}>Edit note</button>
-                <button type="button" className="danger" disabled={pending || bookBusy} onClick={() => void deleteNote(note.id)}>Delete note</button>
+                <button type="button" className="quiet" disabled={pending || bookBusy} onClick={() => { setSelected(note.id); setDraft(note.body); }}>{t("editNote")}</button>
+                <button type="button" className="danger" disabled={pending || bookBusy} onClick={() => void deleteNote(note.id)}>{t("deleteNote")}</button>
               </div>
             </article>
           ))}

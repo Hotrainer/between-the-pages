@@ -2,56 +2,94 @@
 
 import { createClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { defaultFontSize, FontSizeDialog, getFontSize } from "./reading-room/font-size";
+import { getLocale, getLocalization, localeCookie } from "./localization/messages";
+import type { Locale } from "./localization/messages";
+import { Localization, useLocalization } from "./localization/use-localization";
 import { ReadingClient } from "./reading-room/reading-client";
+import { defaultFontSize, getFontSize, ReadingSettings } from "./reading-room/reading-settings";
+import type { SettingsDialog } from "./reading-room/reading-settings";
 import { RoomHeader } from "./reading-room/room-header";
 import { SignIn } from "./reading-room/sign-in";
 
 export { useReadingClient } from "./reading-room/reading-client";
 export { ReadingShelf } from "./reading-room/reading-shelf";
 
-export default function ReadingRoom({ url, publishableKey, children }: {
+export default function ReadingRoom({ url, publishableKey, initialLocale, children }: {
   url: string;
   publishableKey: string;
+  initialLocale: Locale;
   children: ReactNode;
 }) {
   const [client] = useState(() => createClient(url, publishableKey));
   const [user, setUser] = useState<User | null | undefined>(undefined);
+  const [browserLocale, setBrowserLocale] = useState(initialLocale);
+  const pathname = usePathname();
+  const localization = useMemo(() => getLocalization(browserLocale), [browserLocale]);
 
   useEffect(() => {
     const { data: { subscription } } = client.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null);
+      const nextUser = session?.user ?? null;
+      const savedLocale = getLocale(nextUser?.user_metadata?.locale);
+      if (savedLocale) setBrowserLocale(savedLocale);
+      setUser(nextUser);
     });
     return () => subscription.unsubscribe();
   }, [client]);
 
-  if (user === undefined) return <main className="welcome-card" role="status">Opening your reading room…</main>;
-  if (!user) return <SignIn client={client} />;
+  useEffect(() => {
+    document.documentElement.lang = browserLocale;
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${localeCookie}=${browserLocale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  }, [browserLocale]);
+
+  useEffect(() => {
+    const { t } = localization;
+    const pageTitle = pathname === "/calendar" ? t("readingCalendar")
+      : pathname === "/rating" ? t("myRating")
+      : undefined;
+    document.title = pageTitle ? `${pageTitle} · ${t("brand")}` : t("brand");
+  }, [localization, pathname]);
+
   return (
-    <ReadingClient.Provider key={user.id} value={client}>
-      <SignedInRoom user={user}>{children}</SignedInRoom>
-    </ReadingClient.Provider>
+    <Localization.Provider value={localization}>
+      {user === undefined ? (
+        <main className="welcome-card" role="status">{localization.t("openingRoom")}</main>
+      ) : user ? (
+        <ReadingClient.Provider key={user.id} value={client}>
+          <SignedInRoom user={user}>{children}</SignedInRoom>
+        </ReadingClient.Provider>
+      ) : <SignIn client={client} />}
+    </Localization.Provider>
   );
 }
 
 function SignedInRoom({ user, children }: { user: User; children: ReactNode }) {
   const savedFontSize = getFontSize(user.user_metadata?.font_size);
   const fontSize = savedFontSize ?? defaultFontSize;
-  const [fontSettingsOpen, setFontSettingsOpen] = useState(!savedFontSize);
+  const savedLocale = getLocale(user.user_metadata?.locale);
+  const [dismissedLanguage, setDismissedLanguage] = useState(false);
+  const [dismissedFontSize, setDismissedFontSize] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const dialog: SettingsDialog | null = settingsOpen ? "settings"
+    : !savedLocale && !dismissedLanguage ? "localization"
+    : !savedFontSize && !dismissedFontSize ? "fontSize"
+    : null;
+  const { locale } = useLocalization();
+
+  function closeSettings() {
+    if (dialog === "localization") setDismissedLanguage(true);
+    if (dialog === "fontSize") setDismissedFontSize(true);
+    if (dialog === "settings") setSettingsOpen(false);
+  }
 
   return (
-    <div className="reading-room" style={{ "--font-scale": fontSize.percent / 100 } as CSSProperties}>
-      <RoomHeader onOpenFontSettings={() => setFontSettingsOpen(true)} />
+    <div className="reading-room" lang={locale} style={{ "--font-scale": fontSize.percent / 100 } as CSSProperties}>
+      <RoomHeader onOpenSettings={() => setSettingsOpen(true)} />
       {children}
-      {fontSettingsOpen && (
-        <FontSizeDialog
-          size={fontSize.value}
-          firstTime={!savedFontSize}
-          onClose={() => setFontSettingsOpen(false)}
-        />
-      )}
+      {dialog && <ReadingSettings key={dialog} dialog={dialog} size={fontSize.value} onClose={closeSettings} />}
     </div>
   );
 }

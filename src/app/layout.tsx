@@ -3,11 +3,17 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import "./globals.css";
 import ReadingRoom from "./reading-room";
+import { translate } from "./localization/messages";
+import { getBrowserLocale } from "./localization/server";
 
-export const metadata: Metadata = {
-  title: "Between the Pages",
-  description: "A personal reading tracker.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getBrowserLocale();
+  const brand = translate(locale, "brand");
+  return {
+    title: { default: brand, template: `%s · ${brand}` },
+    description: translate(locale, "description"),
+  };
+}
 
 export const viewport: Viewport = {
   colorScheme: "light dark",
@@ -20,19 +26,20 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Render the document with the nonce generated for this request.
   await connection();
+  const locale = await getBrowserLocale();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 
   return (
-    <html lang="en">
+    <html lang={locale}>
       <body>
         {url && key ? (
-          <ReadingRoom url={url} publishableKey={key}>{children}</ReadingRoom>
+          <ReadingRoom url={url} publishableKey={key} initialLocale={locale}>{children}</ReadingRoom>
         ) : (
           <main className="welcome-card">
-            <p className="brand">Between the Pages</p>
-            <h1>Set up your reading room</h1>
-            <p>Connect a Supabase project to start using the tracker. See the setup instructions in README.md.</p>
+            <p className="brand">{translate(locale, "brand")}</p>
+            <h1>{translate(locale, "setupTitle")}</h1>
+            <p>{translate(locale, "setupDescription")}</p>
           </main>
         )}
       </body>

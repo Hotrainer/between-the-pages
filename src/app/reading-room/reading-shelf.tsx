@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { LinkedMessage, useLocalization } from "../localization/use-localization";
 import type { Book } from "./book";
 import { BookCard } from "./book-card";
 import { BookEditor } from "./book-editor";
@@ -10,6 +11,7 @@ import { useShelfBooks } from "./use-shelf-books";
 
 export function ReadingShelf({ library = false }: { library?: boolean }) {
   const client = useReadingClient();
+  const { locale, number, quantityLabel, t } = useLocalization();
   const { books, setBooks, loadFailed, retryLoad } = useShelfBooks(library);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
@@ -17,7 +19,7 @@ export function ReadingShelf({ library = false }: { library?: boolean }) {
   const [moved, setMoved] = useState(false);
 
   const collection = (books ?? []).filter((book) => (book.status === "finished") === library);
-  const tags = [...new Set(collection.flatMap((book) => book.tags))].sort((a, b) => a.localeCompare(b));
+  const tags = [...new Set(collection.flatMap((book) => book.tags))].sort((a, b) => a.localeCompare(b, locale));
   const search = query.trim().toLocaleLowerCase();
   const filtered = collection.filter((book) =>
     (!tag || book.tags.includes(tag)) &&
@@ -48,24 +50,30 @@ export function ReadingShelf({ library = false }: { library?: boolean }) {
     <>
       <main className="shelf">
         <div className="shelf-heading">
-          <h1>{library ? "My Library" : "My Shelf"}</h1>
-          {!library && <button className="primary" onClick={() => setEditor("new")} disabled={!books}>Add a book</button>}
+          <h1>{t(library ? "library" : "shelf")}</h1>
+          {!library && <button className="primary" onClick={() => setEditor("new")} disabled={!books}>{t("addBook")}</button>}
         </div>
-        {moved && <p role="status">Moved to <Link href={library ? "/" : "/library"}>{library ? "My Shelf" : "My Library"}</Link>.</p>}
-        {loadFailed && <p className="error" role="alert">Could not load your {library ? "library" : "shelf"}. Check your connection and try again.</p>}
-        {!books && !loadFailed && <p role="status">Loading your books…</p>}
-        {!books && loadFailed && <button onClick={retryLoad}>Retry</button>}
+        {moved && (
+          <p role="status">
+            <LinkedMessage text={t(library ? "movedToShelf" : "movedToLibrary")}>
+              <Link href={library ? "/" : "/library"}>{t(library ? "shelfDestination" : "libraryDestination")}</Link>
+            </LinkedMessage>
+          </p>
+        )}
+        {loadFailed && <p className="error" role="alert">{t(library ? "loadLibraryError" : "loadShelfError")}</p>}
+        {!books && !loadFailed && <p role="status">{t("loadingBooks")}</p>}
+        {!books && loadFailed && <button onClick={retryLoad}>{t("retry")}</button>}
         {books && (
           <>
             <div className="stats">
-              <div><strong>{collection.length}</strong> {library ? "Finished" : "Books"}</div>
-              {!library && <div><strong>{books.length - collection.length}</strong> Finished</div>}
-              <div><strong>{collection.reduce((sum, book) => sum + book.current_page, 0).toLocaleString()}</strong> Pages recorded</div>
+              <div><strong>{number.format(collection.length)}</strong> {library ? t("finishedCount") : quantityLabel(collection.length, "book")}</div>
+              {!library && <div><strong>{number.format(books.length - collection.length)}</strong> {t("finishedCount")}</div>}
+              <div><strong>{number.format(collection.reduce((sum, book) => sum + book.current_page, 0))}</strong> {t("pagesRecorded")}</div>
             </div>
             <div className="filters">
-              <input type="search" aria-label={library ? "Search your library" : "Search your shelf"} placeholder="Search title, author, language or tag" value={query} onChange={(event) => setQuery(event.target.value)} />
-              <select aria-label="Filter by tag" value={tag} onChange={(event) => setTag(event.target.value)}>
-                <option value="">All tags</option>
+              <input type="search" aria-label={t(library ? "searchLibrary" : "searchShelf")} placeholder={t("searchBooks")} value={query} onChange={(event) => setQuery(event.target.value)} />
+              <select aria-label={t("filterTag")} value={tag} onChange={(event) => setTag(event.target.value)}>
+                <option value="">{t("allTags")}</option>
                 {tags.map((value) => <option key={value}>{value}</option>)}
               </select>
             </div>
@@ -74,7 +82,7 @@ export function ReadingShelf({ library = false }: { library?: boolean }) {
                 {filtered.map((book) => <BookCard key={book.id} book={book} open={() => setEditor(book.id)} chooseTag={setTag} />)}
               </div>
             ) : (
-              <p className="empty">{collection.length ? "No books match these filters." : library ? "Finished books will appear here." : "Your shelf is empty. Add a book to get started."}</p>
+              <p className="empty">{t(collection.length ? "noMatchingBooks" : library ? "emptyLibrary" : "emptyShelf")}</p>
             )}
           </>
         )}

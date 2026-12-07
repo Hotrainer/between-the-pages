@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import { localizedPageMetadata } from "../localization/server";
 import { MyRating } from "./my-rating";
 
-export const metadata: Metadata = { title: "My Rating · Between the Pages" };
+export function generateMetadata() {
+  return localizedPageMetadata("myRating");
+}
 
 export default function RatingPage() {
   return <MyRating />;

@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import { localizedPageMetadata } from "../localization/server";
 import ReadingCalendar from "./reading-calendar";
 
-export const metadata: Metadata = { title: "Reading Calendar · Between the Pages" };
+export function generateMetadata() {
+  return localizedPageMetadata("readingCalendar");
+}
 
 export default function CalendarPage() {
   return <ReadingCalendar />;

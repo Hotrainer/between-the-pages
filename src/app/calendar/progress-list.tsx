@@ -1,5 +1,5 @@
 import { bookCoverStyle } from "../reading-room/book-colors";
-import { percentFormat } from "./calendar-format";
+import { useLocalization } from "../localization/use-localization";
 
 export type Progress = {
   book_id: string;
@@ -10,6 +10,7 @@ export type Progress = {
 };
 
 export function ProgressList({ entries, onCorrect }: { entries: Progress[]; onCorrect?: (entry: Progress) => void }) {
+  const { dayDate, percent, t } = useLocalization();
   if (entries.length === 0) return null;
   return (
     <ul className="calendar-progress">
@@ -17,11 +18,11 @@ export function ProgressList({ entries, onCorrect }: { entries: Progress[]; onCo
         <li key={entry.book_id} className="book-cover" style={bookCoverStyle(entry.book_id)}>
           <span className="calendar-book-title">{entry.book.title}</span>
           <span className="calendar-book-progress">
-            {percentFormat.format(entry.current_page / entry.total_pages)}
+            {percent.format(entry.current_page / entry.total_pages)}
           </span>
           {onCorrect && (
             <button type="button" className="quiet" onClick={() => onCorrect(entry)}
-              aria-label={`Correct entry for ${entry.book.title} on ${entry.reading_date}`}>Correct entry</button>
+              aria-label={t("correctEntryLabel", { title: entry.book.title, date: dayDate.format(new Date(entry.reading_date)) })}>{t("correctEntry")}</button>
           )}
         </li>
       ))}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { useLocalization } from "../localization/use-localization";
 import { useReadingClient } from "../reading-room/reading-client";
 import { LanguageChart } from "./language-chart";
-import { statisticLabels } from "./statistics-periods";
+import { statisticsPeriods } from "./statistics-periods";
 import type { StatisticsPeriod } from "./statistics-periods";
 
 type ReaderStatistics = Record<StatisticsPeriod, number> & {
@@ -10,10 +11,9 @@ type ReaderStatistics = Record<StatisticsPeriod, number> & {
   best_day_pages: number | null;
 };
 
-const recordDateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
-
 export function PageStatistics({ today }: { today: string }) {
   const client = useReadingClient();
+  const { number, quantity, shortDate, t } = useLocalization();
   const [result, setResult] = useState<ReaderStatistics | null | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
 
@@ -35,35 +35,35 @@ export function PageStatistics({ today }: { today: string }) {
 
   return (
     <section className="reading-statistics" aria-labelledby="reader-statistics-heading" aria-busy={result === undefined}>
-      <h2 id="reader-statistics-heading">Reader statistics</h2>
+      <h2 id="reader-statistics-heading">{t("readerStatistics")}</h2>
       <dl className="reading-totals reader-records">
         <div>
-          <dt>Current streak</dt>
-          <dd>{result ? `${result.streak_days.toLocaleString()} ${result.streak_days === 1 ? "day" : "days"}` : "—"}</dd>
+          <dt>{t("currentStreak")}</dt>
+          <dd>{result ? quantity(result.streak_days, "day") : "—"}</dd>
         </div>
         <div>
-          <dt>Most pages in a day</dt>
+          <dt>{t("mostPagesInDay")}</dt>
           <dd>{result?.best_day_pages != null
-            ? `${result.best_day_pages.toLocaleString()} ${result.best_day_pages === 1 ? "page" : "pages"}`
-            : result ? "No record yet" : "—"}</dd>
+            ? quantity(result.best_day_pages, "page")
+            : result ? t("noRecord") : "—"}</dd>
           {result?.best_day && (
-            <dd><time dateTime={result.best_day}>{recordDateFormat.format(new Date(result.best_day))}</time></dd>
+            <dd><time dateTime={result.best_day}>{shortDate.format(new Date(result.best_day))}</time></dd>
           )}
         </div>
       </dl>
-      <h3 className="pages-read-heading">Pages read</h3>
+      <h3 className="pages-read-heading">{t("pagesRead")}</h3>
       <dl className="reading-totals">
-        {statisticLabels.map(([key, label]) => (
+        {statisticsPeriods.map((key) => (
           <div key={key}>
-            <dt>{label}</dt>
-            <dd>{result ? result[key].toLocaleString() : "—"}</dd>
+            <dt>{t(key)}</dt>
+            <dd>{result ? number.format(result[key]) : "—"}</dd>
           </div>
         ))}
       </dl>
       {result === null && (
         <div className="calendar-message">
-          <p className="error" role="alert">Could not load reader statistics.</p>
-          <button onClick={() => { setResult(undefined); setAttempt((value) => value + 1); }}>Retry</button>
+          <p className="error" role="alert">{t("loadStatisticsError")}</p>
+          <button onClick={() => { setResult(undefined); setAttempt((value) => value + 1); }}>{t("retry")}</button>
         </div>
       )}
       <LanguageChart today={today} />

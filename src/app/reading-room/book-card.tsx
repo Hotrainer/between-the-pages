@@ -1,6 +1,6 @@
 "use client";
 
-import { statuses } from "./book";
+import { maxBookRating, statuses } from "./book";
 import type { Book } from "./book";
 import { bookCoverStyle } from "./book-colors";
 
@@ -19,7 +19,12 @@ export function BookCard({ book, open, chooseTag }: { book: Book; open: () => vo
         <progress value={book.current_page} max={book.total_pages} aria-label={`Reading progress for ${book.title}`} />
         <div><span>{book.current_page} / {book.total_pages} pages</span><span>{percent}%</span></div>
       </div>
-      {book.rating !== null && <p className="rating" aria-label={`Rated ${book.rating} out of 5 stars`}>{"★".repeat(book.rating)}{"☆".repeat(5 - book.rating)}</p>}
+      {book.rating !== null && (
+        <p className="book-rating">
+          <span aria-hidden="true">{"★".repeat(book.rating)}{"☆".repeat(maxBookRating - book.rating)}</span>
+          <span>{book.rating} / {maxBookRating}</span>
+        </p>
+      )}
       {book.tags.length > 0 && (
         <div className="tags">
           {book.tags.map((tag) => <button type="button" key={tag} onClick={() => chooseTag(tag)}>{tag}</button>)}

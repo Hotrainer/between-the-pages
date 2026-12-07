@@ -8,6 +8,7 @@ import { bookColumns, statuses } from "./book";
 import type { Book, BookFields, Status } from "./book";
 import { Modal } from "./modal";
 import { Notes } from "./notes";
+import { RatingPicker } from "./rating-picker";
 
 export function BookEditor({ client, book, onSave, onDelete, onClose }: {
   client: SupabaseClient;
@@ -98,10 +99,7 @@ export function BookEditor({ client, book, onSave, onDelete, onClose }: {
         </div>
         {status === "reading" && <label>Current page<input name="page" type="number" min="0" max="1000000" defaultValue={book?.status === "reading" ? book.current_page : 0} required /></label>}
         {book && <p>Saving a new page records progress for today. To fix an earlier mistake, <Link href="/calendar">open the calendar</Link> and choose “Correct entry” on the original date.</p>}
-        <label>Rating<select name="rating" defaultValue={book?.rating ?? ""}>
-          <option value="">Unrated</option>
-          {[1, 2, 3, 4, 5].map((rating) => <option key={rating} value={rating}>{rating} / 5</option>)}
-        </select></label>
+        <RatingPicker initialRating={book?.rating ?? null} disabled={busy || noteBusy} />
         <label>Tags <small>Separate tags with commas. Use up to 20 tags of 50 characters each.</small><input name="tags" defaultValue={book?.tags.join(", ")} /></label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="editor-actions">

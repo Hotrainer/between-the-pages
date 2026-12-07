@@ -12,6 +12,6 @@ export type BookFields = {
   rating: number | null;
   tags: string[];
 };
-export type Book = BookFields & { id: string };
+export type Book = BookFields & { id: string; finished_on: string | null };
 export type Note = { id: string; body: string; created_at: string };
-export const bookColumns = "id,title,author,language,total_pages,current_page,status,rating,tags";
+export const bookColumns = "id,title,author,language,total_pages,current_page,status,rating,tags,finished_on";

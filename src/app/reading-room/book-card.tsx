@@ -4,12 +4,19 @@ import { maxBookRating, statuses } from "./book";
 import type { Book } from "./book";
 import { bookCoverStyle } from "./book-colors";
 
+const finishedDateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+
 export function BookCard({ book, open, chooseTag }: { book: Book; open: () => void; chooseTag: (tag: string) => void }) {
   const percent = Math.round(100 * book.current_page / book.total_pages);
   return (
     <article className="book-card book-cover" style={bookCoverStyle(book.id)}>
       <div className="book-details">
-        <p className="status" data-status={book.status}>{statuses[book.status]}</p>
+        <p className="status" data-status={book.status}>
+          {statuses[book.status]}
+          {book.status === "finished" && (book.finished_on
+            ? <> · <time dateTime={book.finished_on}>{finishedDateFormat.format(new Date(book.finished_on))}</time></>
+            : " · Date unknown")}
+        </p>
         <h2><button className="book-title" onClick={open}>{book.title}</button></h2>
         {(book.author || book.language) && (
           <p className="author">{[book.author, book.language].filter(Boolean).join(" · ")}</p>

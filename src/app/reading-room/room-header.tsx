@@ -47,7 +47,8 @@ export function RoomHeader({ onOpenFontSettings }: { onOpenFontSettings: () => v
       <header className="topbar">
         <Link href="/" className="brand">Between the Pages</Link>
         <nav className="room-nav" aria-label="Reading room">
-          <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>My shelf</Link>
+          <Link href="/" aria-current={pathname === "/" ? "page" : undefined}>My Shelf</Link>
+          <Link href="/library" aria-current={pathname === "/library" ? "page" : undefined}>My Library</Link>
           <Link href="/calendar" aria-current={pathname === "/calendar" ? "page" : undefined}>Calendar</Link>
         </nav>
         <div className="header-actions">

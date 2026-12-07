@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 const exportTables = [
   {
     table: "books",
-    fields: ["id", "title", "author", "language", "total_pages", "current_page", "status", "rating", "tags", "created_at"],
+    fields: ["id", "title", "author", "language", "total_pages", "current_page", "status", "rating", "tags", "created_at", "finished_on"],
     order: ["id"],
   },
   {

@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 
-export function Modal({ children, onClose, busy }: { children: ReactNode; onClose: () => void; busy: boolean }) {
+export function Modal({ children, onClose, busy, labelledBy = "editor-heading" }: {
+  children: ReactNode;
+  onClose: () => void;
+  busy: boolean;
+  labelledBy?: string;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
+    // Close before the dialog is removed so the browser can restore focus.
     return () => dialog?.close();
   }, []);
 
   return (
-    <dialog ref={dialogRef} aria-labelledby="editor-heading" onCancel={(event) => {
+    <dialog ref={dialogRef} aria-labelledby={labelledBy} onCancel={(event) => {
       event.preventDefault();
       if (!busy) onClose();
     }}>

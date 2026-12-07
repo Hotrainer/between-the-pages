@@ -6,7 +6,7 @@ import { useState } from "react";
 import { downloadLibraryExport, exportLibrary } from "../export-library";
 import { useReadingClient } from "./reading-client";
 
-export function RoomHeader() {
+export function RoomHeader({ onOpenFontSettings }: { onOpenFontSettings: () => void }) {
   const client = useReadingClient();
   const pathname = usePathname();
   const [error, setError] = useState("");
@@ -51,6 +51,16 @@ export function RoomHeader() {
           <Link href="/calendar" aria-current={pathname === "/calendar" ? "page" : undefined}>Calendar</Link>
         </nav>
         <div className="header-actions">
+          <button
+            type="button"
+            className="quiet settings-button"
+            aria-label="Font size settings"
+            aria-haspopup="dialog"
+            title="Font size settings"
+            onClick={onOpenFontSettings}
+          >
+            <span aria-hidden="true">⚙︎</span>
+          </button>
           <button onClick={() => void downloadExport()} disabled={busy || exporting}>
             {exporting ? "Exporting…" : "Export"}
           </button>

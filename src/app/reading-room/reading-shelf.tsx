@@ -1,54 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { bookColumns } from "./book";
+import { useState } from "react";
 import type { Book } from "./book";
 import { BookCard } from "./book-card";
 import { BookEditor } from "./book-editor";
 import { useReadingClient } from "./reading-client";
+import { useShelfBooks } from "./use-shelf-books";
 
 export function ReadingShelf({ library = false }: { library?: boolean }) {
   const client = useReadingClient();
-  const [books, setBooks] = useState<Book[] | null>(null);
+  const { books, setBooks, loadFailed, retryLoad } = useShelfBooks(library);
   const [query, setQuery] = useState("");
   const [tag, setTag] = useState("");
   const [editor, setEditor] = useState<"new" | string | null>(null);
-  const [error, setError] = useState("");
-  const [loadAttempt, setLoadAttempt] = useState(0);
   const [moved, setMoved] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    async function loadBooks() {
-      try {
-        const collected: Book[] = [];
-        const batchSize = 200;
-        for (let from = 0; active; from += batchSize) {
-          let query = client.from("books").select(bookColumns);
-          if (library) {
-            query = query.eq("status", "finished").order("finished_on", { ascending: false, nullsFirst: false });
-          }
-          const { data, error } = await query
-            .order("created_at", { ascending: false })
-            .order("id", { ascending: false })
-            .range(from, from + batchSize - 1)
-            .returns<Book[]>();
-          if (!active) return;
-          if (error) throw error;
-          collected.push(...data);
-          if (data.length < batchSize) {
-            setBooks(collected);
-            return;
-          }
-        }
-      } catch {
-        if (active) setError(`Could not load your ${library ? "library" : "shelf"}. Check your connection and try again.`);
-      }
-    }
-    void loadBooks();
-    return () => { active = false; };
-  }, [client, library, loadAttempt]);
 
   const collection = (books ?? []).filter((book) => (book.status === "finished") === library);
   const tags = [...new Set(collection.flatMap((book) => book.tags))].sort((a, b) => a.localeCompare(b));
@@ -86,9 +52,9 @@ export function ReadingShelf({ library = false }: { library?: boolean }) {
           {!library && <button className="primary" onClick={() => setEditor("new")} disabled={!books}>Add a book</button>}
         </div>
         {moved && <p role="status">Moved to <Link href={library ? "/" : "/library"}>{library ? "My Shelf" : "My Library"}</Link>.</p>}
-        {error && <p className="error" role="alert">{error}</p>}
-        {!books && !error && <p role="status">Loading your books…</p>}
-        {!books && error && <button onClick={() => { setError(""); setLoadAttempt((attempt) => attempt + 1); }}>Retry</button>}
+        {loadFailed && <p className="error" role="alert">Could not load your {library ? "library" : "shelf"}. Check your connection and try again.</p>}
+        {!books && !loadFailed && <p role="status">Loading your books…</p>}
+        {!books && loadFailed && <button onClick={retryLoad}>Retry</button>}
         {books && (
           <>
             <div className="stats">

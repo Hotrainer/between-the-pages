@@ -1,5 +1,6 @@
 export const statuses = { want: "Want to read", reading: "Reading", finished: "Finished" } as const;
 export const maxBookRating = 10;
+export const finishedDateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
 export type Status = keyof typeof statuses;
 export type BookFields = {

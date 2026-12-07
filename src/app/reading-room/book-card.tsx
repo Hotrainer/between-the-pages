@@ -1,10 +1,8 @@
 "use client";
 
-import { maxBookRating, statuses } from "./book";
+import { finishedDateFormat, maxBookRating, statuses } from "./book";
 import type { Book } from "./book";
 import { bookCoverStyle } from "./book-colors";
-
-const finishedDateFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
 
 export function BookCard({ book, open, chooseTag }: { book: Book; open: () => void; chooseTag: (tag: string) => void }) {
   const percent = Math.round(100 * book.current_page / book.total_pages);

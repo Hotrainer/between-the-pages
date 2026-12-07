@@ -53,11 +53,10 @@ export function FontSizeDialog({ size, firstTime, onClose }: {
       <form className="form-stack" onSubmit={save}>
         <fieldset className="font-size-options" disabled={busy}>
           <legend className="visually-hidden">Available font sizes</legend>
-          {fontSizes.map(({ value, label, percent }) => (
+          {fontSizes.map(({ value, label }) => (
             <label key={value}>
               <input type="radio" name="font-size" value={value} defaultChecked={size === value} />
               <span>{label}</span>
-              <span>{percent}%</span>
             </label>
           ))}
         </fieldset>

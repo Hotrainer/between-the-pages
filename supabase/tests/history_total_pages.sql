@@ -1,6 +1,7 @@
 -- Run after all migrations in a disposable PostgreSQL/Supabase database.
 begin;
 insert into auth.users (id) values ('50000000-0000-0000-0000-000000000001');
+insert into reading_internal.approved_readers (user_id) values ('50000000-0000-0000-0000-000000000001');
 select set_config('request.jwt.claim.sub', '50000000-0000-0000-0000-000000000001', true);
 insert into public.books (id, user_id, title, total_pages, current_page, status) values
   ('60000000-0000-0000-0000-000000000001', '50000000-0000-0000-0000-000000000001', 'Length correction', 300, 150, 'reading');

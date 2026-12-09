@@ -6,9 +6,10 @@ import { useState } from "react";
 import { downloadLibraryExport, exportLibrary, LibraryExportError } from "../export-library";
 import type { Message } from "../localization/messages";
 import { useLocalization } from "../localization/use-localization";
+import { AccountRequests } from "./account-requests";
 import { useReadingClient } from "./reading-client";
 
-export function RoomHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
+export function RoomHeader({ isAdmin, onOpenSettings }: { isAdmin: boolean; onOpenSettings: () => void }) {
   const client = useReadingClient();
   const pathname = usePathname();
   const { t } = useLocalization();
@@ -16,6 +17,7 @@ export function RoomHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
   const [busy, setBusy] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [exportDownloaded, setExportDownloaded] = useState(false);
+  const [requestsOpen, setRequestsOpen] = useState(false);
 
   async function downloadExport() {
     setExporting(true);
@@ -56,6 +58,9 @@ export function RoomHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
           <Link href="/calendar" aria-current={pathname === "/calendar" ? "page" : undefined}>{t("calendar")}</Link>
         </nav>
         <div className="header-actions">
+          {isAdmin && <button type="button" aria-haspopup="dialog" onClick={() => setRequestsOpen(true)}>
+            {t("accountRequests")}
+          </button>}
           <button
             type="button"
             className="quiet settings-button"
@@ -72,6 +77,7 @@ export function RoomHeader({ onOpenSettings }: { onOpenSettings: () => void }) {
           <button className="quiet" onClick={() => void signOut()} disabled={busy || exporting}>{t("signOut")}</button>
         </div>
       </header>
+      {isAdmin && requestsOpen && <AccountRequests onClose={() => setRequestsOpen(false)} />}
       <span className="visually-hidden" role="status">{exportDownloaded && t("exportDownloaded")}</span>
       {error && <p className="shelf error" role="alert">{t(error)}</p>}
     </>

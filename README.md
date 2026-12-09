@@ -5,8 +5,17 @@ A private reading shelf for custom books, page progress, star ratings, tags, and
 ## Create the database
 
 1. Create a **Free** project in the [Supabase dashboard](https://supabase.com/dashboard). Save the generated database password in your password manager.
-2. Open **SQL Editor** and run the files in [supabase/migrations](supabase/migrations) in filename order. Run each file once. On an existing deployment, apply only the migrations it has not already run.
-3. Under **Authentication → Users**, add a user with your email address and a password. Choose **Auto Confirm User** if the dashboard shows it. Turn off **Allow new users to sign up** in the project's authentication settings.
+2. Keep **Allow new users to sign up** disabled while you set up the database. Open **SQL Editor** and run the files in [supabase/migrations](supabase/migrations) in filename order. Run each file once. On an existing deployment, apply only the migrations it has not already run. Accounts already in Supabase require explicit approval once the account approval migration runs.
+3. Under **Authentication → Users**, add your own account if you do not have one yet. Use **Auto Confirm User** for the account you create yourself. Copy the user ID for your account and run the following in **SQL Editor**, replacing `YOUR_USER_ID` with that ID. Confirm that the query returns one row with your user ID.
+
+   ```sql
+   insert into reading_internal.approved_readers (user_id, is_admin)
+   select id, true from auth.users
+   where id = 'YOUR_USER_ID'::uuid and email_confirmed_at is not null
+   on conflict (user_id) do update set is_admin = true
+   returning user_id;
+   ```
+
 4. Get the **Project URL** and **Publishable key** from the project's **Connect** dialog or API settings. Set the variables below. The publishable key is intended for browser use. Keep the database password and secret keys in your password manager.
 
 | Variable | Value |
@@ -27,6 +36,12 @@ npx vercel deploy --prod
 ```
 
 When linking, choose your Hobby account and create a project. Paste each value at the corresponding prompt. Alternatively, import a personal repository into Vercel and enter the same variables before selecting **Deploy**. Open the production URL and sign in with the account you created in Supabase. Books and notes will appear when you sign in on another device.
+
+## Share the app
+
+1. In Supabase Authentication, set the **Site URL** to your production app URL so confirmation links return to the app. Keep **Confirm Email** enabled, set the password minimum to at least 8 characters, and configure [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp) to deliver confirmation emails to friends and family. The default mail service sends only to project team addresses.
+2. After applying the migrations, assigning the administrator, and deploying the app, turn on **Allow new users to sign up** and share the app URL.
+3. Friends select **Create an account** on the sign-in screen and verify their email. Open **Account requests** from your signed-in account and approve the addresses you recognize. Users waiting for approval can choose **Check for approval** to open their shelf after you approve them.
 
 ## Run locally
 

@@ -8,6 +8,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { getLocale, getLocalization, localeCookie } from "./localization/messages";
 import type { Locale } from "./localization/messages";
 import { Localization, useLocalization } from "./localization/use-localization";
+import { ReadingAccess } from "./reading-room/reading-access";
 import { ReadingClient } from "./reading-room/reading-client";
 import { defaultFontSize, getFontSize, ReadingSettings } from "./reading-room/reading-settings";
 import type { SettingsDialog } from "./reading-room/reading-settings";
@@ -59,14 +60,16 @@ export default function ReadingRoom({ url, publishableKey, initialLocale, childr
         <main className="welcome-card" role="status">{localization.t("openingRoom")}</main>
       ) : user ? (
         <ReadingClient.Provider key={user.id} value={client}>
-          <SignedInRoom user={user}>{children}</SignedInRoom>
+          <ReadingAccess>
+            {(isAdmin) => <SignedInRoom user={user} isAdmin={isAdmin}>{children}</SignedInRoom>}
+          </ReadingAccess>
         </ReadingClient.Provider>
       ) : <SignIn client={client} />}
     </Localization.Provider>
   );
 }
 
-function SignedInRoom({ user, children }: { user: User; children: ReactNode }) {
+function SignedInRoom({ user, isAdmin, children }: { user: User; isAdmin: boolean; children: ReactNode }) {
   const savedFontSize = getFontSize(user.user_metadata?.font_size);
   const fontSize = savedFontSize ?? defaultFontSize;
   const savedLocale = getLocale(user.user_metadata?.locale);
@@ -87,7 +90,7 @@ function SignedInRoom({ user, children }: { user: User; children: ReactNode }) {
 
   return (
     <div className="reading-room" lang={locale} style={{ "--font-scale": fontSize.percent / 100 } as CSSProperties}>
-      <RoomHeader onOpenSettings={() => setSettingsOpen(true)} />
+      <RoomHeader isAdmin={isAdmin} onOpenSettings={() => setSettingsOpen(true)} />
       {children}
       {dialog && <ReadingSettings key={dialog} dialog={dialog} size={fontSize.value} onClose={closeSettings} />}
     </div>

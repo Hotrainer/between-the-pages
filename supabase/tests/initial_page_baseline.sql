@@ -1,6 +1,7 @@
 -- Run after all migrations in a disposable PostgreSQL/Supabase database.
 begin;
 insert into auth.users (id) values ('70000000-0000-0000-0000-000000000001');
+insert into reading_internal.approved_readers (user_id) values ('70000000-0000-0000-0000-000000000001');
 select set_config('request.jwt.claim.sub', '70000000-0000-0000-0000-000000000001', true);
 
 create function pg_temp.assert_baseline_pages(expected bigint, message text)

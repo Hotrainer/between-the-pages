@@ -1,5 +1,6 @@
 begin;
 insert into auth.users (id) values ('92000000-0000-0000-0000-000000000001');
+insert into reading_internal.approved_readers (user_id) values ('92000000-0000-0000-0000-000000000001');
 select set_config('request.jwt.claim.sub', '92000000-0000-0000-0000-000000000001', true);
 
 insert into public.books (title, current_page, total_pages, status)

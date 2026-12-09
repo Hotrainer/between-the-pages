@@ -3,6 +3,7 @@ begin;
 insert into auth.users (id) values
   ('30000000-0000-0000-0000-000000000001'),
   ('30000000-0000-0000-0000-000000000002');
+insert into reading_internal.approved_readers (user_id) values ('30000000-0000-0000-0000-000000000001');
 select set_config('request.jwt.claim.sub', '30000000-0000-0000-0000-000000000001', true);
 insert into public.books (id, user_id, title, total_pages, current_page, status, language) values
   ('40000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000001', 'Correction fixture', 100, 40, 'reading', 'English'),
